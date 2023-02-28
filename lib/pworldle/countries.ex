@@ -17,4 +17,9 @@ defmodule Pworldle.Countries do
     query = from c in Country, select: c.name
     Repo.all(query)
   end
+
+  def get_random() do
+    get()
+    |> Enum.random()
+  end
 end
