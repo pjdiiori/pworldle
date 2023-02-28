@@ -9,3 +9,12 @@
 #
 # We recommend using the bang functions (`insert!`, `update!`
 # and so on) as they will fail if something goes wrong.
+alias Pworldle.Apis.RestCountries
+alias Pworldle.Repo
+alias Pworldle.Country
+
+RestCountries.get("all")
+|> Enum.map(&Map.take(&1, [:name, :cca2]))
+|> Enum.each(fn %{name: %{common: name}, cca2: code} ->
+  Repo.insert!(%Country{name: name, code: code})
+end)
