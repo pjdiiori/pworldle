@@ -1,4 +1,4 @@
-<h1>Show Country</h1>
+<h1><%= @country.name %></h1>
 
 <%= if @live_action in [:edit] do %>
   <.modal return_to={Routes.country_show_path(@socket, :show, @country)}>
@@ -14,17 +14,12 @@
 <% end %>
 
 <ul>
-
-  <li>
-    <strong>Name:</strong>
-    <%= @country.name %>
-  </li>
-
   <li>
     <strong>Code:</strong>
     <%= @country.code %>
   </li>
 
+  <img src={image_path(@country)} />
 </ul>
 
 <span><%= live_patch "Edit", to: Routes.country_show_path(@socket, :edit, @country), class: "button" %></span> |

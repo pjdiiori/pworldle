@@ -17,7 +17,7 @@ defmodule PworldleWeb.Router do
   scope "/", PworldleWeb do
     pipe_through :browser
 
-    get "/", PageController, :index
+    live "/", GuesserLive.Guesser, :show
     live "/countries", CountryLive.Index, :index
     live "/countries/new", CountryLive.Index, :new
     live "/countries/:id/edit", CountryLive.Index, :edit

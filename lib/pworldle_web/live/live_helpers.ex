@@ -4,6 +4,10 @@ defmodule PworldleWeb.LiveHelpers do
 
   alias Phoenix.LiveView.JS
 
+  def image_path(country) do
+    "#{PworldleWeb.Endpoint.url()}/images/countries/#{country.code}.svg"
+  end
+
   @doc """
   Renders a live component inside a modal.
 
