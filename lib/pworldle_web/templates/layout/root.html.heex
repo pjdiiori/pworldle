@@ -12,14 +12,11 @@
   <body>
     <header>
       <section class="container">
-        <nav>
-          <ul>
-            <%= if function_exported?(Routes, :live_dashboard_path, 2) do %>
-              <li><%= link "LiveDashboard", to: Routes.live_dashboard_path(@conn, :home) %></li>
-            <% end %>
-          </ul>
-        </nav>
-        <h1><strong>Pworldle! 🌍</strong></h1>
+        <.h1>
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-yellow-500 to-green-700">
+            Pworldle
+          </span> 🌍
+        </.h1>
       </section>
     </header>
     <%= @inner_content %>
