@@ -99,6 +99,7 @@ defmodule PworldleWeb do
       import PworldleWeb.ErrorHelpers
       import PworldleWeb.Gettext
       alias PworldleWeb.Router.Helpers, as: Routes
+      use PetalComponents
     end
   end
 

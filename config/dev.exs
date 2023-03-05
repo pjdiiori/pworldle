@@ -26,7 +26,8 @@ config :pworldle, PworldleWeb.Endpoint,
   secret_key_base: "dUze2I9+s1o1UG1++A8Ywkit35TDsxrQoVAB8/koKk1qcKxz9LXbVeKvf1X4M4Oi",
   watchers: [
     # Start the esbuild watcher by calling Esbuild.install_and_run(:default, args)
-    esbuild: {Esbuild, :install_and_run, [:default, ~w(--sourcemap=inline --watch)]}
+    esbuild: {Esbuild, :install_and_run, [:default, ~w(--sourcemap=inline --watch)]},
+    tailwind: {Tailwind, :install_and_run, [:default, ~w(--watch)]}
   ]
 
 # ## SSL Support
