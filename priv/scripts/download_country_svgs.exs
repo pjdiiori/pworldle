@@ -17,5 +17,5 @@ save_image = fn country = %Country{} ->
   end
 end
 
-Countries.get()
+Countries.list_countries()
 |> Enum.each(&save_image.(&1))

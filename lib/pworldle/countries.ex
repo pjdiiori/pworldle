@@ -3,8 +3,8 @@ defmodule Pworldle.Countries do
   alias Pworldle.Repo
   alias Pworldle.Country
 
-  def get() do
-    Repo.all(Country)
+  def list_countries() do
+    Repo.all(Country |> order_by(asc: :name))
   end
 
   def get_codes() do
@@ -18,7 +18,7 @@ defmodule Pworldle.Countries do
   end
 
   def get_random() do
-    get()
+    Repo.all(Country)
     |> Enum.random()
   end
 
