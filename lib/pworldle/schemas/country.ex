@@ -5,6 +5,9 @@ defmodule Pworldle.Country do
   schema "countries" do
     field :code, :string
     field :name, :string
+    field :latlng, {:array, :float}
+    field :google_maps, :string
+    field :cca3, :string
 
     timestamps()
   end
@@ -12,7 +15,7 @@ defmodule Pworldle.Country do
   @doc false
   def changeset(country, attrs) do
     country
-    |> cast(attrs, [:name, :code])
-    |> validate_required([:name, :code])
+    |> cast(attrs, [:name, :code, :google_maps, :latlng, :cca3])
+    |> validate_required([:name, :code, :google_maps, :latlng, :cca3])
   end
 end
