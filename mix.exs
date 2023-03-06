@@ -50,7 +50,8 @@ defmodule Pworldle.MixProject do
       {:plug_cowboy, "~> 2.5"},
       {:httpoison, "~> 2.0"},
       {:tailwind, "~> 0.1", runtime: Mix.env() == :dev},
-      {:petal_components, "~> 1.0.0"}
+      {:petal_components, "~> 1.0.0"},
+      {:haversine, "~> 0.1.0"}
     ]
   end
 

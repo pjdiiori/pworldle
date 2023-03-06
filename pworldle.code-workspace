@@ -7,7 +7,8 @@
 	"settings": {
 		"workbench.colorTheme": "Cyberdyne 20XX",
 		"cSpell.words": [
-			"pworldle",
+			"latlng",
+			"pworldle"
 		]
 	}
 }
