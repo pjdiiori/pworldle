@@ -45,6 +45,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     assign(socket, guessed: false, reveal: false)
   end
 
+  @impl true
   def handle_event("randomize", _, socket) do
     socket =
       socket
@@ -54,10 +55,12 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     {:noreply, socket}
   end
 
+  @impl true
   def handle_event("give-up", _, %{assigns: %{country: country}} = socket) do
     {:noreply, assign(socket, reveal: true)}
   end
 
+  @impl true
   def handle_event("guess", _, %{assigns: %{guess: guess, country: country}} = socket) do
     correct = guess === country.name
 
@@ -69,6 +72,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     {:noreply, socket}
   end
 
+  @impl true
   def handle_event("country-select", %{"value" => guess}, socket) do
     socket =
       socket
@@ -77,6 +81,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     {:noreply, socket}
   end
 
+  @impl true
   def handle_event("dismiss", _, socket) do
     {:noreply, dismiss(socket)}
   end
