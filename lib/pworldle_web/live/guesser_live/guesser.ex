@@ -3,6 +3,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
 
   alias Pworldle.Countries
   alias Pworldle.Country
+  alias Pworldle.GeoUtils
 
   @impl true
   def mount(_params, _session, socket) do
@@ -33,11 +34,18 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     Enum.map(countries, fn c -> c.name end)
   end
 
-  def message(correct, guess) do
+  def get_by_name(countries, name) do
+    Enum.find(countries, fn c -> c.name === name end)
+  end
+
+  def message(%{correct: correct, guess: guess, country: country, countries: countries}) do
     if correct do
       "Correct! The country is #{guess}"
     else
-      "Incorrect!"
+      guess_country = get_by_name(countries, guess)
+      distance = GeoUtils.distance(country.latlng, guess_country.latlng)
+      percentage = GeoUtils.distance_percentage(distance)
+      "Incorrect! you are #{distance.km.value} #{distance.km.units} away. #{percentage}%"
     end
   end
 
@@ -56,7 +64,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   end
 
   @impl true
-  def handle_event("give-up", _, %{assigns: %{country: country}} = socket) do
+  def handle_event("give-up", _, socket) do
     {:noreply, assign(socket, reveal: true)}
   end
 
@@ -96,7 +104,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           <.alert
             with_icon
             color={if @correct, do: "success", else: "danger"}
-            label={message(@correct, @guess)}
+            label={message(assigns)}
             close_button_properties={["phx-click": "dismiss"]}
           />
         <% end %>
