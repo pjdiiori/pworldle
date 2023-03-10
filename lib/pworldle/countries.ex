@@ -22,6 +22,10 @@ defmodule Pworldle.Countries do
     |> Enum.random()
   end
 
+  def get_by_name(name) do
+    Repo.get_by!(Country, name: name)
+  end
+
   @doc """
   Gets a single country.
 
