@@ -40,12 +40,14 @@ defmodule PworldleWeb.GuesserLive.Guesser do
 
   def message(%{correct: correct, guess: guess, country: country, countries: countries}) do
     if correct do
-      "Correct! The country is #{guess}"
+      "The country is #{guess}."
     else
       guess_country = get_by_name(countries, guess)
       distance = GeoUtils.distance(country.latlng, guess_country.latlng)
       percentage = GeoUtils.distance_percentage(distance)
-      "Incorrect! you are #{distance.km.value} #{distance.km.units} away. #{percentage}%"
+      bearing = GeoUtils.bearing(guess_country.latlng, country.latlng)
+
+      "You are #{distance.km.value} #{distance.km.units} away. #{percentage}% #{bearing.emoji}"
     end
   end
 
@@ -104,17 +106,26 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           <.alert
             with_icon
             color={if @correct, do: "success", else: "danger"}
-            label={message(assigns)}
+            heading={if @correct, do: "Correct!", else: "Incorrect"}
             close_button_properties={["phx-click": "dismiss"]}
-          />
+          >
+            <%= message(assigns) %>
+            <br>
+            <br>
+            <%= if @correct do %>
+              <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
+            <% end %>
+          </.alert>
         <% end %>
         <%= if @reveal do %>
           <.alert
             with_icon
             color="info"
-            label={"The correct answer was #{@country.name}"}
+            heading={"The correct answer was #{@country.name}"}
             close_button_properties={["phx-click": "dismiss"]}
-          />
+          >
+          <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
+          </.alert>
         <% end %>
         <.button phx-click="randomize" label="Randomize" color="secondary" />
         <.button phx-click="give-up" label="I Give Up" color="info" />
