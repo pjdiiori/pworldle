@@ -51,7 +51,9 @@ defmodule Pworldle.MixProject do
       {:httpoison, "~> 2.0"},
       {:tailwind, "~> 0.1", runtime: Mix.env() == :dev},
       {:petal_components, "~> 1.0.0"},
-      {:haversine, "~> 0.1.0"}
+      {:haversine, "~> 0.1.0"},
+      {:math, "~> 0.6.0"},
+      {:exmoji, "~> 0.3.0"},
     ]
   end
 
