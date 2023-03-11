@@ -2,8 +2,8 @@ defmodule PworldleWeb.Live.Component.GuessTable do
   alias Pworldle.Country
   use PworldleWeb, :component
 
-  @spec guess_number(list(struct()), integer()) :: struct()
-  def guess_number(guesses, number) do
+  @spec get_guess(list(struct()), integer()) :: struct()
+  def get_guess(guesses, number) do
     with {nil, _} <- List.pop_at(guesses, number) do
       %Country{}
     else
@@ -16,10 +16,10 @@ defmodule PworldleWeb.Live.Component.GuessTable do
     <.table>
     <.tr>
       <.td>
-        <.badge color="gray" variant="outline" label="lg" size="lg"><%= @guess1.name %></.badge>
+        <.badge color="gray" variant="outline" label="lg" size="lg"><%= get_guess(@guesses, 0).name %></.badge>
       </.td>
       <.td>
-        <.badge color="gray" variant="outline" label="lg" size="lg">DISTANCE</.badge>
+        <.badge color="gray" variant="outline" label="lg" size="lg">Distance</.badge>
       </.td>
       <.td>
         <.badge color="gray" variant="outline" label="lg" size="lg">↘️</.badge>
