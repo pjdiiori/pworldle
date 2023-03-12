@@ -1,11 +1,9 @@
 defmodule PworldleWeb.GuesserLive.Guesser do
   use PworldleWeb, :live_view
-
   import PworldleWeb.Live.Component.GuessTable
-
-  alias Pworldle.Countries
-  alias Pworldle.Country
-  alias Pworldle.GeoUtils
+  import Pworldle.Guesses
+  # alias Pworldle.Geo.Structs.{Distance, Bearing}
+  alias Pworldle.{Guess, Countries, Country}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,9 +24,11 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     socket
     |> assign(country: %Country{})
     |> assign(countries: [])
-    |> assign(guessed: false)
-    |> assign(guess: %Country{})
+    |> assign(selected_country: "")
+    |> assign(guess: %Guess{})
     |> assign(guesses: [])
+    |> assign(guess_name: "")
+    |> assign(guessed: false)
     |> assign(reveal: false)
   end
 
@@ -40,15 +40,19 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     Enum.find(countries, fn c -> c.name === name end)
   end
 
-  def message(%{correct: correct, guess: guess, country: country}) do
-    if correct do
-      "The country is #{guess.name}."
+  def message(%{
+        guess: %{
+          correct?: correct?,
+          guessed_country: guessed_country,
+          distance: %{km: km, p: p},
+          bearing: bearing
+        },
+        country: country
+      }) do
+    if correct? do
+      "The country is #{country.name}."
     else
-      distance = GeoUtils.distance(country.latlng, guess.latlng)
-      percentage = GeoUtils.distance_percentage(distance)
-      bearing = GeoUtils.bearing(guess.latlng, country.latlng)
-
-      "You are #{distance.km.value} #{distance.km.units} away. #{percentage}% #{bearing.emoji}"
+      "#{guessed_country.name} is #{km.value} #{km.units} away. #{p.value}#{p.units} #{bearing.emoji}"
     end
   end
 
@@ -75,14 +79,21 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   def handle_event(
         "guess",
         _,
-        %{assigns: %{guess: guess, country: country, guesses: guesses}} = socket
+        %{
+          assigns: %{
+            selected_country: selected_country,
+            country: country,
+            guesses: guesses,
+            countries: countries
+          }
+        } = socket
       ) do
-    correct = guess.name === country.name
+    guess = create_guess(get_by_name(countries, selected_country), country)
 
     socket =
       socket
+      |> assign(guess: guess)
       |> assign(guessed: true)
-      |> assign(correct: correct)
       |> assign(guesses: guesses ++ [guess])
 
     {:noreply, socket}
@@ -91,14 +102,10 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   @impl true
   def handle_event(
         "country-select",
-        %{"value" => guessed_name},
-        %{assigns: %{countries: countries}} = socket
+        %{"value" => selected_country},
+        socket
       ) do
-    socket =
-      socket
-      |> assign(guess: get_by_name(countries, guessed_name))
-
-    {:noreply, socket}
+    {:noreply, assign(socket, selected_country: selected_country)}
   end
 
   @impl true
@@ -114,14 +121,14 @@ defmodule PworldleWeb.GuesserLive.Guesser do
         <%= if @guessed do %>
           <.alert
             with_icon
-            color={if @correct, do: "success", else: "danger"}
-            heading={if @correct, do: "Correct!", else: "Incorrect"}
+            color={if @guess.correct?, do: "success", else: "danger"}
+            heading={if @guess.correct?, do: "Correct!", else: "Incorrect"}
             close_button_properties={["phx-click": "dismiss"]}
           >
             <%= message(assigns) %>
             <br>
             <br>
-            <%= if @correct do %>
+            <%= if @guess.correct? do %>
               <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
             <% end %>
           </.alert>
@@ -149,7 +156,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
               phx-click="country-select"
               field={:country_name}
               options={countries_names(@countries)}
-              value={@guess.name}
+              value={@selected_country}
             />
             <.button phx-click="guess" label="Guess" />
           </.card_footer>
