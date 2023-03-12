@@ -1,55 +1,61 @@
 defmodule Pworldle.GeoUtils do
   import Math
+  alias Pworldle.Country
+  alias Pworldle.Geo.Structs.Distance
+  alias Pworldle.Geo.Structs.Bearing
   alias Haversine
   alias Exmoji
 
   @spec distance(
-          coordinates1 :: list(float()),
-          coordinates2 :: list(float())
+          from_country :: %Country{},
+          to_country :: %Country{}
         ) ::
-          map()
-  def distance(coordinates1, coordinates2) do
-    Haversine.distance(
-      List.to_tuple(Enum.reverse(coordinates1)),
-      List.to_tuple(Enum.reverse(coordinates2))
-    )
+          %Distance{}
+  def distance(%{latlng: from_latlng}, %{latlng: to_latlng}) do
+    from_latlng
+    |> Enum.reverse()
+    |> List.to_tuple()
+    |> Haversine.distance(List.to_tuple(Enum.reverse(to_latlng)))
     |> meters_to_units()
   end
 
-  @spec meters_to_units(distance :: float()) ::
-          map()
-  def meters_to_units(distance) do
+  @spec meters_to_units(distance :: Float.t()) ::
+          %Distance{}
+  defp meters_to_units(distance) do
     # this should be a struct
-    %{
+    %Distance{
+      m: %{value: Float.round(distance, 2), units: "meters"},
       km: %{value: Float.round(distance / 1000, 2), units: "kilometers"},
       mi: %{value: Float.round(distance / 1609, 2), units: "miles"},
-      m: %{value: Float.round(distance, 2), units: "meters"}
+      p: %{value: distance_percentage(Float.round(distance / 1000, 2)), units: "%"}
     }
   end
 
-  def distance_percentage(distance) do
+  # distance in km
+  @spec distance_percentage(Float.t()) :: Float.t()
+  defp distance_percentage(distance) do
     equator_km = 40075
     max_distance = equator_km / 2
-    Float.round(100 * (max_distance - distance.km.value) / max_distance, 1)
+    Float.round(100 * (max_distance - distance) / max_distance, 1)
   end
 
-  @spec bearing(coordinates1 :: list(float()), coordinates2 :: list(float())) :: map()
-  def bearing(coordinates1, coordinates2) do
+  @spec bearing(from_country :: %Country{}, to_country :: %Country{}) :: %Bearing{}
+  def bearing(%{latlng: from_latlng}, %{latlng: to_latlng}) do
     # convert latitude / longitude from degrees into radians
-    lat1 = deg2rad(List.first(coordinates1))
-    lng1 = deg2rad(List.last(coordinates1))
-    lat2 = deg2rad(List.first(coordinates2))
-    lng2 = deg2rad(List.last(coordinates2))
+    [lat1, lng1] = Enum.map(from_latlng, &deg2rad/1)
+    [lat2, lng2] = Enum.map(to_latlng, &deg2rad/1)
 
     # calculate bearing in radians
-    bearing =
-      atan2(
-        sin(lng2 - lng1) * cos(lat2),
-        cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(lng2 - lng1)
-      )
-
-    # convert radian to (positive) degrees
-    Integer.mod(round(bearing * (180 / pi())) + 360, 360)
+    atan2(
+      sin(lng2 - lng1) * cos(lat2),
+      cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(lng2 - lng1)
+    )
+    # convert back to degrees -> 0°..360°
+    |> Kernel.*(180 / pi())
+    |> round()
+    |> Kernel.+(360)
+    |> Integer.mod(360)
+    # express as compass direction, eg. "north-west"
     |> degrees_to_compass_direction()
   end
 
@@ -83,9 +89,9 @@ defmodule Pworldle.GeoUtils do
     direction = Enum.find(compass, fn direction -> degrees in direction.range end)
 
     with nil <- direction do
-      %{name: "north", emoji: Exmoji.from_short_name("arrow_up")}
+      %Bearing{name: "north", emoji: Exmoji.from_short_name("arrow_up"), degrees: degrees}
     else
-      _ -> direction
+      %{name: name, emoji: emoji} -> %Bearing{name: name, emoji: emoji, degrees: degrees}
     end
   end
 
