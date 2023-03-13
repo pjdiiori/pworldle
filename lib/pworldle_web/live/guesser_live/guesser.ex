@@ -27,7 +27,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     |> assign(selected_country: "")
     |> assign(guess: %Guess{})
     |> assign(guesses: [])
-    |> assign(guess_name: "")
+    |> assign(selected_country: "")
     |> assign(guessed: false)
     |> assign(reveal: false)
   end
@@ -40,20 +40,8 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     Enum.find(countries, fn c -> c.name === name end)
   end
 
-  def message(%{
-        guess: %{
-          correct?: correct?,
-          guessed_country: guessed_country,
-          distance: %{km: km, p: p},
-          bearing: bearing
-        },
-        country: country
-      }) do
-    if correct? do
-      "The country is #{country.name}."
-    else
-      "#{guessed_country.name} is #{km.value} #{km.units} away. #{p.value}#{p.units} #{bearing.emoji}"
-    end
+  def message(%{country: country}) do
+    "The country is #{country.name}."
   end
 
   def dismiss(socket) do
@@ -118,19 +106,17 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     ~H"""
       <.container class="mx-auto" max_width="sm">
         <.h2 class="dark:text-gray-600">Guess the Country!</.h2>
-        <%= if @guessed do %>
+        <%= if @guessed && @guess.correct? do %>
           <.alert
             with_icon
-            color={if @guess.correct?, do: "success", else: "danger"}
-            heading={if @guess.correct?, do: "Correct!", else: "Incorrect"}
+            color={"success"}
+            heading={"Correct!"}
             close_button_properties={["phx-click": "dismiss"]}
           >
             <%= message(assigns) %>
             <br>
             <br>
-            <%= if @guess.correct? do %>
-              <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
-            <% end %>
+            <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
           </.alert>
         <% end %>
         <%= if @reveal do %>
@@ -144,7 +130,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           </.alert>
         <% end %>
         <.card class="max-w-lg">
-          <.card_media src={image_path(@country)} class="" />
+          <.card_media src={image_path(@country)} />
           <.card_content>
             <.guess_table
               guesses={@guesses}

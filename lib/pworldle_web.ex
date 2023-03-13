@@ -45,7 +45,7 @@ defmodule PworldleWeb do
   def live_view do
     quote do
       use Phoenix.LiveView,
-        layout: {PworldleWeb.LayoutView, "live.html"}
+        layout: {PworldleWeb.LayoutView, :live}
 
       unquote(view_helpers())
     end
