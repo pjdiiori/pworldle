@@ -23,26 +23,42 @@ defmodule PworldleWeb.Live.Component.GuessTable do
       |> assign(bearing: bearing)
 
     ~H"""
-      <.tr>
-        <.td>
-          <%= if @guessed_country do %>
-            <.badge color="gray" variant="outline" label="lg" size="lg"><%= @guessed_country.name %></.badge>
-          <% end %>
+      <.tr style="height: 26px; border: none;" >
+        <.td class="!p-0 w-1/2" style="height: 32px;">
+          <.badge
+            style="width: 99%; height: 26px; padding: 0px;"
+            color="gray"
+            variant="dark"
+            size="lg"
+            label={ if @guessed_country, do: @guessed_country.name}
+          />
         </.td>
-        <.td>
-          <%= if @distance do %>
-            <.badge color="gray" variant="outline" label="lg" size="lg"><%= @distance.km.value %> <%= @distance.km.units %> </.badge>
-          <% end %>
+        <.td class="!p-0 w-1/4" style="height: 32px;">
+          <.badge
+            style="width: 98%; height: 26px; padding: 0px;"
+            color="gray"
+            variant="dark"
+            size="lg"
+            label={ if @distance, do: "#{@distance.km.value} #{@distance.km.units}"}
+          />
         </.td>
-        <.td>
-          <%= if @bearing do %>
-            <.badge color="gray" variant="outline" label="lg" size="lg"><%= "#{@bearing.emoji}" %></.badge>
-          <% end %>
+        <.td class="!p-0 w-3/32" style="height: 32px;">
+          <.badge
+            style="width: 95%; height: 26px; padding: 0px;"
+            color="gray"
+            variant="dark"
+            size="lg"
+            label={ if @bearing, do: "#{@bearing.emoji}"}
+          />
         </.td>
-        <.td>
-          <%= if @distance do %>
-            <.badge color="gray" variant="outline" label="lg" size="lg"><%= @distance.p.value %><%= @distance.p.units %></.badge>
-          <% end %>
+        <.td class="!p-0 w-5/32" style="height: 32px;">
+          <.badge
+            style="width: 95%; height: 26px; padding: 0px;"
+            color="gray"
+            variant="dark"
+            size="lg"
+            label={ if @distance, do: "#{@distance.p.value} #{@distance.p.units}"}
+          />
         </.td>
       </.tr>
     """

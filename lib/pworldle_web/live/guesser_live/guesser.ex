@@ -48,11 +48,16 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     assign(socket, guessed: false, reveal: false)
   end
 
+  def clear_guesses(socket) do
+    assign(socket, guesses: [])
+  end
+
   @impl true
   def handle_event("randomize", _, socket) do
     socket =
       socket
       |> dismiss()
+      |> clear_guesses()
       |> assign(country: Countries.get_random())
 
     {:noreply, socket}
@@ -60,7 +65,12 @@ defmodule PworldleWeb.GuesserLive.Guesser do
 
   @impl true
   def handle_event("give-up", _, socket) do
-    {:noreply, assign(socket, reveal: true)}
+    socket =
+      socket
+      |> clear_guesses()
+      |> assign(reveal: true)
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -105,7 +115,6 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   def render(assigns) do
     ~H"""
       <.container class="mx-auto" max_width="sm">
-        <.h2 class="dark:text-gray-600">Guess the Country!</.h2>
         <%= if @guessed && @guess.correct? do %>
           <.alert
             with_icon
@@ -129,26 +138,30 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
           </.alert>
         <% end %>
-        <.card class="max-w-lg">
-          <.card_media src={image_path(@country)} />
+        <img class="w-64 mx-auto mb-5" src={image_path(@country)} />
+        <.card class="max-w-lg mx-auto">
           <.card_content>
             <.guess_table
               guesses={@guesses}
             />
           </.card_content>
           <.card_footer>
-            <.select
-              phx-click-away="country-select"
-              phx-click="country-select"
-              field={:country_name}
-              options={countries_names(@countries)}
-              value={@selected_country}
-            />
-            <.button phx-click="guess" label="Guess" />
+            <div class="flex flex-row">
+              <.select
+                phx-click-away="country-select"
+                phx-click="country-select"
+                field={:country_name}
+                options={countries_names(@countries)}
+                value={@selected_country}
+              />
+              <.button phx-click="guess" label="Guess" />
+            </div>
           </.card_footer>
-        </.card>
-          <.button phx-click="randomize" label="Randomize" color="secondary" />
-          <.button phx-click="give-up" label="I Give Up" color="info" />
+          <div class="flex flex-row">
+            <.button phx-click="randomize" label="Randomize" color="warning" class="w-1/2" size="xs" />
+            <.button phx-click="give-up" label="I Give Up" color="danger" class="w-1/2" size="xs" />
+          </div>
+          </.card>
       </.container>
     """
   end

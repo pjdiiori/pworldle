@@ -21,7 +21,7 @@ module.exports = {
         warning: colors.yellow,
         info: colors.sky,
         // Options: slate, gray, zinc, neutral, stone
-        gray: colors.gray,
+        gray: colors.slate,
       },
     },
   },

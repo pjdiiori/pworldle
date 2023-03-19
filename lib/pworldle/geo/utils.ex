@@ -24,9 +24,9 @@ defmodule Pworldle.GeoUtils do
   defp meters_to_units(distance) do
     # this should be a struct
     %Distance{
-      m: %{value: Float.round(distance, 2), units: "meters"},
-      km: %{value: Float.round(distance / 1000, 2), units: "kilometers"},
-      mi: %{value: Float.round(distance / 1609, 2), units: "miles"},
+      m: %{value: Float.round(distance, 2), units: "m"},
+      km: %{value: Float.round(distance / 1000, 2), units: "km"},
+      mi: %{value: Float.round(distance / 1609, 2), units: "mi"},
       p: %{value: distance_percentage(Float.round(distance / 1000, 2)), units: "%"}
     }
   end
