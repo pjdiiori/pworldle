@@ -1,7 +1,8 @@
 defmodule PworldleWeb.Live.Component.GuessTable do
+  use PworldleWeb, :component
   alias Pworldle.Geo.Structs.{Distance, Bearing}
   alias Pworldle.{Guess, Country}
-  use PworldleWeb, :component
+  alias Exmoji
 
   @spec get_guess(List.t(%Guess{}), Integer.t()) :: %Guess{}
   def get_guess(guesses, number) do
@@ -12,8 +13,16 @@ defmodule PworldleWeb.Live.Component.GuessTable do
     end
   end
 
+  def pick_emoji(bearing, correct?) do
+    if correct? do
+      "#{Exmoji.from_short_name("tada")}"
+    else
+      "#{bearing.emoji}"
+    end
+  end
+
   defp guess_row(%{guesses: guesses, number: number} = assigns) do
-    %{guessed_country: guessed_country, distance: distance, bearing: bearing} =
+    %{guessed_country: guessed_country, distance: distance, bearing: bearing, correct?: correct?} =
       get_guess(guesses, number)
 
     assigns =
@@ -21,6 +30,7 @@ defmodule PworldleWeb.Live.Component.GuessTable do
       |> assign(guessed_country: guessed_country)
       |> assign(distance: distance)
       |> assign(bearing: bearing)
+      |> assign(correct?: correct?)
 
     ~H"""
       <.tr style="height: 26px; border: none;" >
@@ -48,7 +58,7 @@ defmodule PworldleWeb.Live.Component.GuessTable do
             color="gray"
             variant="dark"
             size="lg"
-            label={ if @bearing, do: "#{@bearing.emoji}"}
+            label={ if @bearing, do: pick_emoji(@bearing, @correct?)}
           />
         </.td>
         <.td class="!p-0 w-5/32" style="height: 32px;">
