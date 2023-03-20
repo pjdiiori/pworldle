@@ -30,6 +30,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     |> assign(selected_country: "")
     |> assign(guessed: false)
     |> assign(reveal: false)
+    |> assign(invalid: false)
   end
 
   def countries_names(countries) do
@@ -40,12 +41,10 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     Enum.find(countries, fn c -> c.name === name end)
   end
 
-  def message(%{country: country}) do
-    "The country is #{country.name}."
-  end
-
   def dismiss(socket) do
-    assign(socket, guessed: false, reveal: false)
+    socket
+    |> assign(guessed: false, reveal: false, country: Countries.get_random())
+    |> clear_guesses()
   end
 
   def clear_guesses(socket) do
@@ -57,20 +56,14 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     socket =
       socket
       |> dismiss()
-      |> clear_guesses()
       |> assign(country: Countries.get_random())
 
     {:noreply, socket}
   end
 
   @impl true
-  def handle_event("give-up", _, socket) do
-    socket =
-      socket
-      |> clear_guesses()
-      |> assign(reveal: true)
-
-    {:noreply, socket}
+  def handle_event("reveal", _, socket) do
+    {:noreply, assign(socket, reveal: true)}
   end
 
   @impl true
@@ -86,15 +79,24 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           }
         } = socket
       ) do
-    guess = create_guess(get_by_name(countries, selected_country), country)
+    if selected_country !== "" do
+      guess = create_guess(get_by_name(countries, selected_country), country)
 
-    socket =
-      socket
-      |> assign(guess: guess)
-      |> assign(guessed: true)
-      |> assign(guesses: guesses ++ [guess])
+      if guess in guesses do
+        {:noreply, assign(socket, invalid: true)}
+      else
+        socket =
+          socket
+          |> assign(guess: guess)
+          |> assign(guessed: true)
+          |> assign(guesses: guesses ++ [guess])
+          |> assign(reveal: length(guesses) === 5)
 
-    {:noreply, socket}
+        {:noreply, socket}
+      end
+    else
+      {:noreply, assign(socket, invalid: true)}
+    end
   end
 
   @impl true
@@ -115,29 +117,6 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   def render(assigns) do
     ~H"""
       <.container class="mx-auto" max_width="sm">
-        <%= if @guessed && @guess.correct? do %>
-          <.alert
-            with_icon
-            color={"success"}
-            heading={"Correct!"}
-            close_button_properties={["phx-click": "dismiss"]}
-          >
-            <%= message(assigns) %>
-            <br>
-            <br>
-            <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
-          </.alert>
-        <% end %>
-        <%= if @reveal do %>
-          <.alert
-            with_icon
-            color="info"
-            heading={"The correct answer was #{@country.name}"}
-            close_button_properties={["phx-click": "dismiss"]}
-          >
-          <.button link_type="a" target="_blank" to={@country.google_maps} color="primary" label="View on Google Maps" size="xs" />
-          </.alert>
-        <% end %>
         <img class="w-64 mx-auto mb-5" src={image_path(@country)} />
         <.card class="max-w-lg mx-auto">
           <.card_content>
@@ -154,12 +133,16 @@ defmodule PworldleWeb.GuesserLive.Guesser do
                 options={countries_names(@countries)}
                 value={@selected_country}
               />
-              <.button phx-click="guess" label="Guess" />
+              <.button
+                phx-click="guess"
+                label="Guess"
+                class={if @invalid, do: "transition ease-in-out bg-blue-500 hover:-translate-y-1 hover:scale-110 hover:bg-red-500 duration-300"}
+              />
             </div>
           </.card_footer>
           <div class="flex flex-row">
-            <.button phx-click="randomize" label="Randomize" color="warning" class="w-1/2" size="xs" />
-            <.button phx-click="give-up" label="I Give Up" color="danger" class="w-1/2" size="xs" />
+            <.button phx-click="randomize" label="Randomize" color="info" class="w-1/2" size="xs" />
+            <.button phx-click="reveal" label="I Give Up" color="danger" class="w-1/2" size="xs" />
           </div>
           </.card>
       </.container>
