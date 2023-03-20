@@ -23,6 +23,9 @@ module.exports = {
         // Options: slate, gray, zinc, neutral, stone
         gray: colors.slate,
       },
+      animation: {
+        spin: "spin 5s infinite",
+      },
     },
   },
   plugins: [
