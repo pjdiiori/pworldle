@@ -22,6 +22,16 @@ module.exports = {
         info: colors.sky,
         // Options: slate, gray, zinc, neutral, stone
         gray: colors.slate,
+
+        background: "#a1c181",
+        card: "#233d4d",
+        table: "#619b8a",
+        tabletext: "#fffdd0",
+        select: "#619b8a",
+        selecttext: "#fffdd0",
+        guess: "#fcca46",
+        randomize: "#1982c4",
+        giveup: "#fe7f2d",
       },
       animation: {
         spin: "spin 5s infinite",

@@ -9,11 +9,11 @@
     <link phx-track-static rel="stylesheet" href={Routes.static_path(@conn, "/assets/app.css")}/>
     <script defer phx-track-static type="text/javascript" src={Routes.static_path(@conn, "/assets/app.js")}></script>
   </head>
-  <body>
+  <body class="bg-background">
     <header>
       <.container max_width="sm" class="flex justify-center">
         <.h1 class="drop-shadow-lg flex">
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-yellow-500 to-green-700">
+          <span class="text-gray-700">
             Pworldle
           </span>
           <div class="ml-2 mt-1 animate-spin">🌍</div>

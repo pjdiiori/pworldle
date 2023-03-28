@@ -33,6 +33,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     |> assign(invalid: false)
   end
 
+  @spec countries_names(List.t(%Country{})) :: List.t(String.t())
   def countries_names(countries) do
     Enum.map(countries, fn c -> c.name end)
   end
@@ -48,7 +49,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   end
 
   def clear_guesses(socket) do
-    assign(socket, guesses: [])
+    assign(socket, guesses: [], guess: %Guess{})
   end
 
   @impl true
@@ -118,7 +119,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     ~H"""
       <.container class="mx-auto" max_width="sm">
         <img class="w-64 mx-auto mb-5" src={image_path(@country)} />
-        <.card class="max-w-lg mx-auto">
+        <.card class="max-w-lg mx-auto !bg-card !shadow-lg !shadow-gray-700">
           <.card_content>
             <.guess_table
               guesses={@guesses}
@@ -132,17 +133,20 @@ defmodule PworldleWeb.GuesserLive.Guesser do
                 field={:country_name}
                 options={countries_names(@countries)}
                 value={@selected_country}
+                disabled={@guess.correct?}
+                class="!bg-select !text-tabletext"
               />
               <.button
                 phx-click="guess"
                 label="Guess"
-                class={if @invalid, do: "transition ease-in-out bg-blue-500 hover:-translate-y-1 hover:scale-110 hover:bg-red-500 duration-300"}
+                class="!bg-guess !text-gray-700"
+                disabled={@guess.correct?}
               />
             </div>
           </.card_footer>
           <div class="flex flex-row">
-            <.button phx-click="randomize" label="Randomize" color="info" class="w-1/2" size="xs" />
-            <.button phx-click="reveal" label="I Give Up" color="danger" class="w-1/2" size="xs" />
+            <.button phx-click="randomize" label="Randomize" class="w-1/2 !bg-randomize" size="xs" />
+            <.button phx-click="reveal" label="I Give Up" class="w-1/2 !bg-giveup" size="xs" />
           </div>
           </.card>
       </.container>
