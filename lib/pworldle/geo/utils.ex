@@ -22,7 +22,6 @@ defmodule Pworldle.GeoUtils do
   @spec meters_to_units(distance :: Float.t()) ::
           %Distance{}
   defp meters_to_units(distance) do
-    # this should be a struct
     %Distance{
       m: %{value: Float.round(distance, 2), units: "m"},
       km: %{value: Float.round(distance / 1000, 2), units: "km"},

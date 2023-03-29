@@ -27,7 +27,6 @@ defmodule PworldleWeb.GuesserLive.Guesser do
     |> assign(selected_country: "")
     |> assign(guess: %Guess{})
     |> assign(guesses: [])
-    |> assign(selected_country: "")
     |> assign(guessed: false)
     |> assign(reveal: false)
     |> assign(invalid: false)

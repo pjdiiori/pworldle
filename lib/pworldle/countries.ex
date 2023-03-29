@@ -4,7 +4,11 @@ defmodule Pworldle.Countries do
   alias Pworldle.Country
 
   def list_countries() do
-    Repo.all(Country |> order_by(asc: :name))
+    Repo.all(
+      Country
+      |> where([c], c.code not in ["fm", "mh", "mp"])
+      |> order_by(asc: :name)
+    )
   end
 
   def get_codes() do
