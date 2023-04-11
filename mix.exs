@@ -5,7 +5,7 @@ defmodule Pworldle.MixProject do
     [
       app: :pworldle,
       version: "0.1.0",
-      elixir: "~> 1.12",
+      elixir: "~> 1.14.2-otp-25",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
