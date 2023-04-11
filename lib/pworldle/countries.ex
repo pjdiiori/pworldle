@@ -3,10 +3,12 @@ defmodule Pworldle.Countries do
   alias Pworldle.Repo
   alias Pworldle.Country
 
+  @excluded_countries ["fm", "mh", "mp"]
+
   def list_countries() do
     Repo.all(
       Country
-      |> where([c], c.code not in ["fm", "mh", "mp"])
+      |> where([c], c.code not in @excluded_countries)
       |> order_by(asc: :name)
     )
   end
@@ -22,7 +24,10 @@ defmodule Pworldle.Countries do
   end
 
   def get_random() do
-    Repo.all(Country)
+    Repo.all(
+      Country
+      |> where([c], c.code not in @excluded_countries)
+    )
     |> Enum.random()
   end
 
