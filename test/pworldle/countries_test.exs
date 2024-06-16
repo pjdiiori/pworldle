@@ -1,13 +1,12 @@
 defmodule Pworldle.CountriesTest do
   use Pworldle.DataCase
 
+  import Pworldle.CountriesFixtures
+
   alias Pworldle.Countries
+  alias Pworldle.Country
 
   describe "countries" do
-    alias Pworldle.Countries.Country
-
-    import Pworldle.CountriesFixtures
-
     @invalid_attrs %{code: nil, name: nil}
 
     test "list_countries/0 returns all countries" do

@@ -19,6 +19,7 @@ defmodule PworldleWeb.ConnCase do
 
   using do
     quote do
+      use PworldleWeb, :verified_routes
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest

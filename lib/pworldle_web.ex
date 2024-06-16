@@ -17,6 +17,8 @@ defmodule PworldleWeb do
   and import those modules here.
   """
 
+  def static_paths, do: ~w(assets fonts images favicon.ico favs robots.txt)
+
   def controller do
     quote do
       use Phoenix.Controller, namespace: PworldleWeb
@@ -24,6 +26,7 @@ defmodule PworldleWeb do
       import Plug.Conn
       import PworldleWeb.Gettext
       alias PworldleWeb.Router.Helpers, as: Routes
+      unquote(verified_routes())
     end
   end
 
@@ -88,9 +91,10 @@ defmodule PworldleWeb do
     quote do
       # Use all HTML functionality (forms, tags, etc)
       use Phoenix.HTML
+      use PetalComponents
 
       # Import LiveView and .heex helpers (live_render, live_patch, <.form>, etc)
-      import Phoenix.LiveView.Helpers
+      import Phoenix.Component
       import PworldleWeb.LiveHelpers
 
       # Import basic rendering functionality (render, render_layout, etc)
@@ -99,7 +103,17 @@ defmodule PworldleWeb do
       import PworldleWeb.ErrorHelpers
       import PworldleWeb.Gettext
       alias PworldleWeb.Router.Helpers, as: Routes
-      use PetalComponents
+
+      unquote(verified_routes())
+    end
+  end
+
+  def verified_routes do
+    quote do
+      use Phoenix.VerifiedRoutes,
+        endpoint: PworldleWeb.Endpoint,
+        router: PworldleWeb.Router,
+        statics: PworldleWeb.static_paths()
     end
   end
 
