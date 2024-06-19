@@ -41,6 +41,10 @@ defmodule Pworldle.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 0.20"},
       {:phoenix_view, "~> 2.0"},
+      {:live_view_native, "~> 0.3.0-rc.1"},
+      {:live_view_native_stylesheet, "~> 0.3.0-rc.1"},
+      {:live_view_native_swiftui, "~> 0.3.0-rc.1"},
+      {:live_view_native_live_form, "~> 0.3.0-rc.2"},
       {:floki, ">= 0.30.0", only: :test},
       {:phoenix_live_dashboard, "~> 0.8"},
       {:esbuild, "~> 0.4", runtime: Mix.env() == :dev},
@@ -55,7 +59,7 @@ defmodule Pworldle.MixProject do
       {:petal_components, "~> 1.9"},
       {:haversine, "~> 0.1.0"},
       {:math, "~> 0.6.0"},
-      {:exmoji, "~> 0.3.0"},
+      {:exmoji, "~> 0.3.0"}
     ]
   end
 

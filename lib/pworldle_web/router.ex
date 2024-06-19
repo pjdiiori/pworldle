@@ -2,10 +2,14 @@ defmodule PworldleWeb.Router do
   use PworldleWeb, :router
 
   pipeline :browser do
-    plug :accepts, ["html"]
+    plug :accepts, ["html", "swiftui"]
     plug :fetch_session
     plug :fetch_live_flash
-    plug :put_root_layout, {PworldleWeb.LayoutView, :root}
+
+    plug :put_root_layout,
+      html: {PworldleWeb.LayoutView, :root},
+      swiftui: {PworldleWeb.Layouts.SwiftUI, :root}
+
     plug :protect_from_forgery
     plug :put_secure_browser_headers
   end

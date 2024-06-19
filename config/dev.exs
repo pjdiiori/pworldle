@@ -61,7 +61,8 @@ config :pworldle, PworldleWeb.Endpoint,
       ~r"priv/static/.*(js|css|png|jpeg|jpg|gif|svg)$",
       ~r"priv/gettext/.*(po)$",
       ~r"lib/pworldle_web/(live|views)/.*(ex)$",
-      ~r"lib/pworldle_web/templates/.*(eex)$"
+      ~r"lib/pworldle_web/templates/.*(eex)$",
+      ~r"lib/anotherone_web/(controllers|live|components|styles)/.*(ex|heex|neex)$"
     ]
   ]
 
@@ -74,3 +75,7 @@ config :phoenix, :stacktrace_depth, 20
 
 # Initialize plugs at runtime for faster development compilation
 config :phoenix, :plug_init_mode, :runtime
+
+config :live_view_native_stylesheet,
+  annotations: true,
+  pretty: true
