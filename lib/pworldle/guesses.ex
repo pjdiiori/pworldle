@@ -8,7 +8,7 @@ defmodule Pworldle.Guesses do
       compared_to: compared_to,
       distance: distance(guessed, compared_to),
       bearing: bearing(guessed, compared_to),
-      correct?: guessed === compared_to
+      correct?: guessed == compared_to
     }
   end
 end
