@@ -1,10 +1,10 @@
 defmodule PworldleWeb.Live.Component.GuessTable do
   use PworldleWeb, :component
-  alias Pworldle.Geo.Structs.{Distance, Bearing}
-  alias Pworldle.{Guess, Country}
+
+  alias Pworldle.Guess
   alias Exmoji
 
-  @spec get_guess(List.t(%Guess{}), Integer.t()) :: %Guess{}
+  @spec get_guess([%Guess{}], integer()) :: %Guess{}
   def get_guess(guesses, number) do
     with {nil, _} <- List.pop_at(guesses, number) do
       %Guess{}
@@ -33,40 +33,40 @@ defmodule PworldleWeb.Live.Component.GuessTable do
       |> assign(correct?: correct?)
 
     ~H"""
-      <.tr style="height: 26px; border: none;" class="!bg-card" >
-        <.td class="!p-0 w-1/2" style="height: 32px;">
-          <.badge
-            style="width: 99%; height: 26px; padding: 0px; border: none;"
-            class="!bg-table !text-tabletext"
-            size="lg"
-            label={ if @guessed_country, do: @guessed_country.name}
-          />
-        </.td>
-        <.td class="!p-0 w-1/4" style="height: 32px;">
-          <.badge
-            style="width: 98%; height: 26px; padding: 0px; border: none;"
-            class="!bg-table !text-tabletext"
-            size="lg"
-            label={ if @distance, do: "#{@distance.km.value} #{@distance.km.units}"}
-          />
-        </.td>
-        <.td class="!p-0 w-3/32" style="height: 32px;">
-          <.badge
-            style="width: 95%; height: 26px; padding: 0px; border: none;"
-            class="!bg-table !text-tabletext"
-            size="lg"
-            label={ if @bearing, do: pick_emoji(@bearing, @correct?)}
-          />
-        </.td>
-        <.td class="!p-0 w-5/32" style="height: 32px;">
-          <.badge
-            style="width: 95%; height: 26px; padding: 0px; border: none;"
-            class="!bg-table !text-tabletext"
-            size="lg"
-            label={ if @distance, do: "#{@distance.p.value} #{@distance.p.units}"}
-          />
-        </.td>
-      </.tr>
+    <.tr style="height: 26px; border: none;" class="!bg-card">
+      <.td class="!p-0 w-1/2" style="height: 32px;">
+        <.badge
+          style="width: 99%; height: 26px; padding: 0px; border: none;"
+          class="!bg-table !text-tabletext"
+          size="lg"
+          label={if @guessed_country, do: @guessed_country.name}
+        />
+      </.td>
+      <.td class="!p-0 w-1/4" style="height: 32px;">
+        <.badge
+          style="width: 98%; height: 26px; padding: 0px; border: none;"
+          class="!bg-table !text-tabletext"
+          size="lg"
+          label={if @distance, do: "#{@distance.km.value} #{@distance.km.units}"}
+        />
+      </.td>
+      <.td class="!p-0 w-3/32" style="height: 32px;">
+        <.badge
+          style="width: 95%; height: 26px; padding: 0px; border: none;"
+          class="!bg-table !text-tabletext"
+          size="lg"
+          label={if @bearing, do: pick_emoji(@bearing, @correct?)}
+        />
+      </.td>
+      <.td class="!p-0 w-5/32" style="height: 32px;">
+        <.badge
+          style="width: 95%; height: 26px; padding: 0px; border: none;"
+          class="!bg-table !text-tabletext"
+          size="lg"
+          label={if @distance, do: "#{@distance.p.value} #{@distance.p.units}"}
+        />
+      </.td>
+    </.tr>
     """
   end
 

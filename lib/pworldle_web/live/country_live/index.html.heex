@@ -1,7 +1,7 @@
 <h1>Listing Countries</h1>
 
 <%= if @live_action in [:new, :edit] do %>
-  <.modal return_to={Routes.country_index_path(@socket, :index)}>
+  <.modal>
     <.live_component
       module={PworldleWeb.CountryLive.FormComponent}
       id={@country.id || :new}

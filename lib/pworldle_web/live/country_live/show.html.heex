@@ -1,7 +1,7 @@
 <h1><%= @country.name %></h1>
 
 <%= if @live_action in [:edit] do %>
-  <.modal return_to={Routes.country_show_path(@socket, :show, @country)}>
+  <.modal>
     <.live_component
       module={PworldleWeb.CountryLive.FormComponent}
       id={@country.id}
