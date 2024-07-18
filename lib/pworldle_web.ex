@@ -51,6 +51,8 @@ defmodule PworldleWeb do
         layout: {PworldleWeb.LayoutView, :live}
 
       unquote(view_helpers())
+
+      # use PworldleNative, :live_view
     end
   end
 
@@ -59,6 +61,7 @@ defmodule PworldleWeb do
       use Phoenix.LiveComponent
 
       unquote(view_helpers())
+
     end
   end
 
