@@ -1,13 +1,7 @@
 defmodule PworldleWeb.GuesserLive.Guesser do
   use PworldleWeb, :live_view
+  use PworldleNative, :live_view
 
-  use LiveViewNative.LiveView,
-    formats: [:swiftui],
-    layouts: [
-      swiftui: {PworldleWeb.Layouts.SwiftUI, :app}
-    ]
-
-  import LiveViewNative.Component
   import PworldleWeb.Live.Component.GuessTable
 
   alias Pworldle.{Guess, Countries, Guesses}
@@ -27,16 +21,6 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   end
 
   @impl true
-  def render(%{format: :swiftui} = assigns) do
-    ~LVN"""
-    <VStack>
-      <Text>
-        Yo whats up
-      </Text>
-    </VStack>
-    """
-  end
-
   def render(assigns) do
     ~H"""
     <.container class="mx-auto" max_width="sm">
