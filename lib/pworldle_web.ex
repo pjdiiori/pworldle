@@ -61,7 +61,6 @@ defmodule PworldleWeb do
       use Phoenix.LiveComponent
 
       unquote(view_helpers())
-
     end
   end
 

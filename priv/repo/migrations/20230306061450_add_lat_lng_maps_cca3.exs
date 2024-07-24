@@ -8,6 +8,7 @@ defmodule Pworldle.Repo.Migrations.AddLatLngMapsCca3 do
       add :cca3, :string
     end
   end
+
   def down do
     alter table(:countries) do
       remove :latlng, {:array, :float}, default: nil

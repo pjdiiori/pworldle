@@ -4,8 +4,9 @@ defmodule PworldleWeb.GuesserLive.Guesser.SwiftUI do
   def render(assigns, _interface) do
     ~LVN"""
     <VStack>
+      <Button phx-click="dismiss">Random Country</Button>
       <Text>
-        Yo whats up
+        <%= @country.name %>
       </Text>
     </VStack>
     """
