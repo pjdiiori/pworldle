@@ -24,10 +24,9 @@ defmodule Pworldle.Countries do
   end
 
   def get_random() do
-    Repo.all(
-      Country
-      |> where([c], c.code not in @excluded_countries)
-    )
+    Country
+    |> where([c], c.code not in @excluded_countries)
+    |> Repo.all()
     |> Enum.random()
   end
 
