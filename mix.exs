@@ -64,7 +64,8 @@ defmodule Pworldle.MixProject do
       {:petal_components, "~> 1.9"},
       {:haversine, "~> 0.1.0"},
       {:math, "~> 0.6.0"},
-      {:exmoji, "~> 0.3.0"}
+      {:exmoji, "~> 0.3.0"},
+      {:countries, "~> 1.6"}
     ]
   end
 
