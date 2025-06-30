@@ -498,7 +498,11 @@ defmodule PworldleWeb.CoreComponents do
             >
               <div class="block py-4 pr-6">
                 <span class="absolute -inset-y-px right-0 -left-4 group-hover:bg-secondary/5 sm:rounded-l-xl" />
-                <span class={["relative", i == 0 && "font-semibold text-primary", Map.get(col, :class)]}>
+                <span class={[
+                  "relative",
+                  i == 0 && "font-semibold text-primary",
+                  Map.get(col, :class)
+                ]}>
                   {render_slot(col, @row_item.(row))}
                 </span>
               </div>
