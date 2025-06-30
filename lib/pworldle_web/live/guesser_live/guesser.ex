@@ -2,8 +2,6 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   use PworldleWeb, :live_view
   # use PworldleNative, :live_view
 
-  import PworldleWeb.Live.Component.GuessTable
-
   alias Ecto.Changeset
   alias Pworldle.{Guess, Countries, Guesses}
 
@@ -27,38 +25,69 @@ defmodule PworldleWeb.GuesserLive.Guesser do
         <.link
           target="_blank"
           href={@guess.guessed_country.google_maps}
-          class="text-sm font-semibold leading-6 text-zinc-900 hover:text-zinc-700"
+          class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
         >
           {@guess.guessed_country.name}
         </.link>
       </p>
     </.flash>
 
-    <div class="mx-auto" max_width="sm">
-      <img class="w-64 mx-auto mb-5" src={image_path(@country)} />
-      <div class="max-w-lg mx-auto !bg-card !shadow-lg !shadow-gray-700">
-        <div>
-          <.guess_table guesses={@guesses} />
-        </div>
-        <div>
-          <.simple_form for={@form} phx-submit="guess" phx-change="change" class="m-4">
-            <div class="flex gap-4 items-start">
-              <.input
-                type="select"
-                field={@form[:country]}
-                options={Enum.map(@countries, &{&1.name, &1.name})}
-                prompt="Select a country..."
-                disabled={@guess.correct?}
-              />
-              <.button type="submit" class="bg-green-600 h-10 w-24" disabled={@guess.correct?}>
-                Guess
+    <div class="mx-auto min-h-screen p-4">
+      <div class="max-w-2xl mx-auto">
+        <img class="w-64 mx-auto mb-8 rounded-lg" src={image_path(@country)} />
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden border-2 border-accent/20">
+          <div class="bg-gradient-to-r from-primary to-secondary p-4">
+            <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
+          </div>
+          <div class="p-6">
+            <.table rows={@guesses} id="guess-table" class="w-full mb-6">
+              <:col :let={guess} label="Country" class="font-semibold text-primary">
+                {guess.guessed_country.name}
+              </:col>
+              <:col :let={guess} label="Distance" class="text-secondary">
+                {guess.distance.km.value} #{guess.distance.km.units}
+              </:col>
+              <:col :let={guess} label="Bearing" class="text-center">
+                <span class="text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
+              </:col>
+              <:col :let={guess} label="%" class="text-warning font-medium">
+                {guess.distance.p.value} #{guess.distance.p.units}
+              </:col>
+            </.table>
+            <.simple_form for={@form} phx-submit="guess" phx-change="change" class="mb-6">
+              <div class="flex gap-4 items-start">
+                <.input
+                  type="select"
+                  field={@form[:country]}
+                  options={Enum.map(@countries, &{&1.name, &1.name})}
+                  prompt="Select a country..."
+                  disabled={@guess.correct?}
+                  class="flex-1 border-2 border-secondary/30 focus:border-secondary focus:ring-secondary/20 rounded-lg"
+                />
+                <.button
+                  type="submit"
+                  class="bg-secondary hover:bg-primary text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={@guess.correct?}
+                >
+                  Guess
+                </.button>
+              </div>
+            </.simple_form>
+            <div class="flex gap-4">
+              <.button
+                phx-click="dismiss"
+                class="flex-1 bg-accent hover:bg-warning text-primary font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+              >
+                Randomize
+              </.button>
+              <.button
+                phx-click="reveal"
+                class="flex-1 bg-warning hover:bg-danger text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+              >
+                I Give Up
               </.button>
             </div>
-          </.simple_form>
-        </div>
-        <div class="flex justify-around p-4">
-          <.button phx-click="dismiss" class="w-1/3 bg-blue-600">Randomize</.button>
-          <.button phx-click="reveal" class="w-1/3 bg-indigo-500">I Give Up</.button>
+          </div>
         </div>
       </div>
     </div>
@@ -118,5 +147,13 @@ defmodule PworldleWeb.GuesserLive.Guesser do
 
   defp image_path(country) do
     "#{PworldleWeb.Endpoint.url()}/images/countries/#{country.code}.svg"
+  end
+
+  defp pick_emoji(bearing, correct?) do
+    if correct? do
+      "#{Exmoji.from_short_name("tada")}"
+    else
+      "#{bearing.emoji}"
+    end
   end
 end
