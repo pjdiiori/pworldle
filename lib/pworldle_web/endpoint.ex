@@ -7,10 +7,13 @@ defmodule PworldleWeb.Endpoint do
   @session_options [
     store: :cookie,
     key: "_pworldle_key",
-    signing_salt: "3ogJzKCU"
+    signing_salt: "0/RrgLie",
+    same_site: "Lax"
   ]
 
-  socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]]
+  socket "/live", Phoenix.LiveView.Socket,
+    websocket: [connect_info: [session: @session_options]],
+    longpoll: [connect_info: [session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.
   #
@@ -27,9 +30,7 @@ defmodule PworldleWeb.Endpoint do
   if code_reloading? do
     socket "/phoenix/live_reload/socket", Phoenix.LiveReloader.Socket
     plug Phoenix.LiveReloader
-    plug LiveViewNative.LiveReloader
     plug Phoenix.CodeReloader
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :pworldle
   end
 
   plug Phoenix.LiveDashboard.RequestLogger,

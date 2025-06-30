@@ -19,21 +19,19 @@ defmodule PworldleWeb.ConnCase do
 
   using do
     quote do
+      # The default endpoint for testing
+      @endpoint PworldleWeb.Endpoint
+
       use PworldleWeb, :verified_routes
+
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
       import PworldleWeb.ConnCase
-
-      alias PworldleWeb.Router.Helpers, as: Routes
-
-      # The default endpoint for testing
-      @endpoint PworldleWeb.Endpoint
     end
   end
 
-  setup tags do
-    Pworldle.DataCase.setup_sandbox(tags)
+  setup _tags do
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end
