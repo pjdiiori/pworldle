@@ -7,9 +7,15 @@ defmodule Pworldle.Geo.Structs.Distance do
     mi: miles,
     p: percentage
   """
-  defstruct [:m, :km, :mi, :p]
+  defstruct m: %{value: 0.0, units: "m"},
+            km: %{value: 0.0, units: "km"},
+            mi: %{value: 0.0, units: "km"},
+            p: %{value: 0.0, units: "%"}
 
-  @type t :: %__MODULE__{m: unit, km: unit, mi: unit, p: unit}
-
-  @type unit :: %{value: Float.t(), unit: String.t()}
+  @type t :: %__MODULE__{
+          m: %{value: float(), units: String.t()},
+          km: %{value: float(), units: String.t()},
+          mi: %{value: float(), units: String.t()},
+          p: %{value: float(), units: String.t()}
+        }
 end

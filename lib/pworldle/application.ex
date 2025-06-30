@@ -8,16 +8,15 @@ defmodule Pworldle.Application do
   @impl true
   def start(_type, _args) do
     children = [
-      # Start the Ecto repository
-      Pworldle.Repo,
-      # Start the Telemetry supervisor
       PworldleWeb.Telemetry,
-      # Start the PubSub system
+      {DNSCluster, query: Application.get_env(:pworldle, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Pworldle.PubSub},
-      # Start the Endpoint (http/https)
-      PworldleWeb.Endpoint
+      # Start the Finch HTTP client for sending emails
+      {Finch, name: Pworldle.Finch},
       # Start a worker by calling: Pworldle.Worker.start_link(arg)
-      # {Pworldle.Worker, arg}
+      # {Pworldle.Worker, arg},
+      # Start to serve requests, typically the last entry
+      PworldleWeb.Endpoint
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

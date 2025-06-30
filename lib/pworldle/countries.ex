@@ -1,118 +1,49 @@
 defmodule Pworldle.Countries do
-  import Ecto.Query
-  alias Pworldle.Repo
   alias Pworldle.Country
 
   @excluded_countries ["fm", "mh", "mp"]
 
   def list_countries() do
-    Repo.all(
-      Country
-      |> where([c], c.code not in @excluded_countries)
-      |> order_by(asc: :name)
-    )
+    normalize(Countries.all())
   end
 
   def get_codes() do
-    query = from c in Country, select: c.code
-    Repo.all(query)
+    Enum.map(Countries.all(), & &1.alpha2)
   end
 
   def get_names() do
-    query = from c in Country, select: c.name
-    Repo.all(query)
+    Enum.map(Countries.all(), & &1.name)
   end
 
   def get_random() do
-    Repo.all(
-      Country
-      |> where([c], c.code not in @excluded_countries)
-    )
+    Countries.all()
     |> Enum.random()
+    |> normalize()
   end
 
   def get_by_name(name) do
-    Repo.get_by!(Country, name: name)
+    Countries.all()
+    |> Enum.find(&(&1.name == name))
+    |> normalize()
   end
 
-  @doc """
-  Gets a single country.
-
-  Raises `Ecto.NoResultsError` if the Country does not exist.
-
-  ## Examples
-
-      iex> get_country!(123)
-      %Country{}
-
-      iex> get_country!(456)
-      ** (Ecto.NoResultsError)
-
-  """
-  def get_country!(id), do: Repo.get!(Country, id)
-
-  @doc """
-  Creates a country.
-
-  ## Examples
-
-      iex> create_country(%{field: value})
-      {:ok, %Country{}}
-
-      iex> create_country(%{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_country(attrs \\ %{}) do
-    %Country{}
-    |> Country.changeset(attrs)
-    |> Repo.insert()
+  def filter_by(attr, value) do
+    normalize(Countries.filter_by(attr, value))
   end
 
-  @doc """
-  Updates a country.
-
-  ## Examples
-
-      iex> update_country(country, %{field: new_value})
-      {:ok, %Country{}}
-
-      iex> update_country(country, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def update_country(%Country{} = country, attrs) do
-    country
-    |> Country.changeset(attrs)
-    |> Repo.update()
+  @spec normalize(map() | [map()]) :: Country.t()
+  defp normalize([%{} | _] = countries) do
+    Enum.map(countries, &normalize/1)
   end
 
-  @doc """
-  Deletes a country.
-
-  ## Examples
-
-      iex> delete_country(country)
-      {:ok, %Country{}}
-
-      iex> delete_country(country)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def delete_country(%Country{} = country) do
-    Repo.delete(country)
-  end
-
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking country changes.
-
-  ## Examples
-
-      iex> change_country(country)
-      %Ecto.Changeset{data: %Country{}}
-
-  """
-  def change_country(%Country{} = country, attrs \\ %{}) do
-    Country.changeset(country, attrs)
+  defp normalize(%{} = country) do
+    %Country{
+      code: country.alpha2,
+      name: country.name,
+      latlng: [country.geo[:latitude], country.geo[:longitude]],
+      google_maps: "https://www.google.com/maps/place/#{URI.encode(country.name)}",
+      cca3: country.alpha3,
+      region: country.region
+    }
   end
 end

@@ -6,11 +6,7 @@ defmodule Pworldle.GeoUtils do
   alias Haversine
   alias Exmoji
 
-  @spec distance(
-          from_country :: %Country{},
-          to_country :: %Country{}
-        ) ::
-          %Distance{}
+  @spec distance(from_country :: Country.t(), to_country :: Country.t()) :: Distance.t()
   def distance(%{latlng: from_latlng}, %{latlng: to_latlng}) do
     from_latlng
     |> Enum.reverse()
@@ -19,8 +15,7 @@ defmodule Pworldle.GeoUtils do
     |> meters_to_units()
   end
 
-  @spec meters_to_units(distance :: Float.t()) ::
-          %Distance{}
+  @spec meters_to_units(distance :: float()) :: Distance.t()
   defp meters_to_units(distance) do
     %Distance{
       m: %{value: Float.round(distance, 2), units: "m"},
@@ -31,7 +26,7 @@ defmodule Pworldle.GeoUtils do
   end
 
   # distance in km
-  @spec distance_percentage(Float.t()) :: Float.t()
+  @spec distance_percentage(float()) :: float()
   defp distance_percentage(distance) do
     equator_km = 40075
     max_distance = equator_km / 2

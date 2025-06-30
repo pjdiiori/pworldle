@@ -8,14 +8,18 @@
 import Config
 
 config :pworldle,
-  ecto_repos: [Pworldle.Repo]
+  generators: [timestamp_type: :utc_datetime]
 
 # Configures the endpoint
 config :pworldle, PworldleWeb.Endpoint,
   url: [host: "localhost"],
-  render_errors: [view: PworldleWeb.ErrorView, accepts: ~w(html json), layout: false],
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [
+    formats: [html: PworldleWeb.ErrorHTML, json: PworldleWeb.ErrorJSON],
+    layout: false
+  ],
   pubsub_server: Pworldle.PubSub,
-  live_view: [signing_salt: "NDTvBDyv"]
+  live_view: [signing_salt: "Zk5Yinfj"]
 
 # Configures the mailer
 #
@@ -26,17 +30,26 @@ config :pworldle, PworldleWeb.Endpoint,
 # at the `config/runtime.exs`.
 config :pworldle, Pworldle.Mailer, adapter: Swoosh.Adapters.Local
 
-# Swoosh API client is needed for adapters other than SMTP.
-config :swoosh, :api_client, false
-
 # Configure esbuild (the version is required)
 config :esbuild,
-  version: "0.14.29",
-  default: [
+  version: "0.17.11",
+  pworldle: [
     args:
       ~w(js/app.js --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/*),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)}
+  ]
+
+# Configure tailwind (the version is required)
+config :tailwind,
+  version: "3.4.3",
+  pworldle: [
+    args: ~w(
+      --config=tailwind.config.js
+      --input=css/app.css
+      --output=../priv/static/assets/app.css
+    ),
+    cd: Path.expand("../assets", __DIR__)
   ]
 
 # Configures Elixir's Logger
@@ -46,36 +59,6 @@ config :logger, :console,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
-
-config :tailwind,
-  version: "3.2.7",
-  default: [
-    args: ~w(
-    --config=tailwind.config.js
-    --input=css/app.css
-    --output=../priv/static/assets/app.css
-  ),
-    cd: Path.expand("../assets", __DIR__)
-  ]
-
-# LiveViewNative config
-config :live_view_native, plugins: [LiveViewNative.SwiftUI]
-
-config :live_view_native_stylesheet,
-  content: [
-    swiftui: [
-      "lib/**/*swiftui*"
-    ]
-  ],
-  output: "priv/static/assets"
-
-config :mime, :types, %{
-  "text/swiftui" => ["swiftui"],
-  "text/styles" => ["styles"]
-}
-
-config :phoenix_template, :format_encoders, swiftui: Phoenix.HTML.Engine
-config :phoenix, :template_engines, neex: LiveViewNative.Engine
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
