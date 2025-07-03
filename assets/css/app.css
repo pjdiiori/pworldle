@@ -3,3 +3,8 @@
 @import "tailwindcss/utilities";
 
 /* This file is for your main application CSS */
+
+.country-image {
+  filter: brightness(0) saturate(100%) invert(40%) sepia(50%) saturate(300%)
+    hue-rotate(140deg) brightness(60%) drop-shadow(10px 10px 5px rgba(0, 0, 0, 0.5));
+}

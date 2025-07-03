@@ -15,6 +15,12 @@ module.exports = {
     extend: {
       colors: {
         brand: "#FD4F00",
+        // Custom color scheme
+        primary: "#264653",    // Dark teal
+        secondary: "#2a9d8f",  // Medium teal
+        accent: "#e9c46a",     // Yellow
+        warning: "#f4a261",    // Orange
+        danger: "#e76f51",     // Red-orange
       }
     },
   },
