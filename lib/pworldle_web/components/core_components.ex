@@ -488,28 +488,22 @@ defmodule PworldleWeb.CoreComponents do
         <tbody
           id={@id}
           phx-update={match?(%Phoenix.LiveView.LiveStream{}, @rows) && "stream"}
-          class="relative divide-y divide-primary/10 border-t border-primary/20 text-sm leading-6 text-primary/80"
+          class="relative divide-y divide-primary/10 border-t border-primary/20 text-sm leading-6"
         >
-          <tr :for={row <- @rows} id={@row_id && @row_id.(row)} class="group hover:bg-secondary/5">
+          <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
             <td
               :for={{col, i} <- Enum.with_index(@col)}
               phx-click={@row_click && @row_click.(row)}
               class={["relative p-0", @row_click && "hover:cursor-pointer"]}
             >
-              <div class="block py-4 pr-6">
-                <span class="absolute -inset-y-px right-0 -left-4 group-hover:bg-secondary/5 sm:rounded-l-xl" />
-                <span class={[
-                  "relative",
-                  i == 0 && "font-semibold text-primary",
-                  Map.get(col, :class)
-                ]}>
+              <div class="block p-2">
+                <span class={["relative", i == 0 && "font-semibold", Map.get(col, :class)]}>
                   {render_slot(col, @row_item.(row))}
                 </span>
               </div>
             </td>
             <td :if={@action != []} class="relative w-14 p-0">
               <div class="relative whitespace-nowrap py-4 text-right text-sm font-medium">
-                <span class="absolute -inset-y-px -right-4 left-0 group-hover:bg-secondary/5 sm:rounded-r-xl" />
                 <span
                   :for={action <- @action}
                   class="relative ml-4 font-semibold leading-6 text-primary hover:text-secondary transition-colors"
