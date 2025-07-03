@@ -30,7 +30,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
           href={@guess.guessed_country.google_maps}
           class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
         >
-          {@guess.guessed_country.name}
+          {@country.name}
         </.link>
       </p>
     </.flash>
@@ -89,6 +89,7 @@ defmodule PworldleWeb.GuesserLive.Guesser do
                 {guess.guessed_country.name}
               </:col>
               <:col :let={guess} label="" class="text-center">
+                <%!-- add delimiter --%>
                 {guess.distance.km.value} {guess.distance.km.units}
               </:col>
               <:col :let={guess} label="" class="text-center">
@@ -130,11 +131,17 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   def handle_event("set-focus", %{"key" => "Escape"}, socket),
     do: {:noreply, assign(socket, typeahead: false, current_focus: -1)}
 
-  def handle_event("set-focus", %{"key" => "ArrowDown"}, socket),
-    do: {:noreply, update(socket, :current_focus, &(&1 + 1))}
+  def handle_event("set-focus", %{"key" => "ArrowDown"}, socket) do
+    search_results = socket.assigns.search_results
+
+    {:noreply,
+     socket
+     |> assign(:typeahead, true)
+     |> update(:current_focus, &min(&1 + 1, length(search_results) - 1))}
+  end
 
   def handle_event("set-focus", %{"key" => "ArrowUp"}, socket),
-    do: {:noreply, update(socket, :current_focus, &(&1 - 1))}
+    do: {:noreply, update(socket, :current_focus, &max(&1 - 1, 0))}
 
   def handle_event("set-focus", %{"key" => "Enter"}, socket) do
     case Enum.at(socket.assigns.search_results, socket.assigns.current_focus) do
