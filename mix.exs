@@ -5,7 +5,7 @@ defmodule Pworldle.MixProject do
     [
       app: :pworldle,
       version: "0.1.0",
-      elixir: "~> 1.14",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -59,7 +59,11 @@ defmodule Pworldle.MixProject do
       {:haversine, "~> 0.1.0"},
       {:math, "~> 0.6.0"},
       {:exmoji, "~> 0.3.0"},
-      {:countries, "~> 1.6"}
+      {:countries, "~> 1.6"},
+      {:live_view_native, "~> 0.4.0-rc.1"},
+      {:live_view_native_stylesheet, "~> 0.4.0-rc.1"},
+      {:live_view_native_swiftui, "~> 0.4.0-rc.1"},
+      {:live_view_native_live_form, "~> 0.4.0-rc.1"}
     ]
   end
 
