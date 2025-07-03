@@ -202,11 +202,9 @@ defmodule PworldleWeb.CoreComponents do
   def simple_form(assigns) do
     ~H"""
     <.form :let={f} for={@for} as={@as} {@rest}>
-      <div class="mt-10 space-y-8 bg-white">
-        {render_slot(@inner_block, f)}
-        <div :for={action <- @actions} class="mt-2 flex items-center justify-between gap-6">
-          {render_slot(action, f)}
-        </div>
+      {render_slot(@inner_block, f)}
+      <div :for={action <- @actions} class="flex items-center justify-between gap-6">
+        {render_slot(action, f)}
       </div>
     </.form>
     """
@@ -231,8 +229,9 @@ defmodule PworldleWeb.CoreComponents do
     <button
       type={@type}
       class={[
-        "phx-submit-loading:opacity-75 rounded-lg py-2 px-3",
+        "phx-submit-loading:opacity-75 rounded-lg py-2 px-6",
         "text-sm font-semibold leading-6 text-white active:text-white/80",
+        "disabled:opacity-50 disabled:cursor-not-allowed",
         @class
       ]}
       {@rest}
@@ -272,6 +271,7 @@ defmodule PworldleWeb.CoreComponents do
   attr :name, :any
   attr :label, :string, default: nil
   attr :value, :any
+  attr :wrapper_class, :string, default: nil
 
   attr :type, :string,
     default: "text",
@@ -369,7 +369,7 @@ defmodule PworldleWeb.CoreComponents do
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div>
+    <div class={@wrapper_class}>
       <.label for={@id}>{@label}</.label>
       <input
         type={@type}
@@ -377,7 +377,7 @@ defmodule PworldleWeb.CoreComponents do
         id={@id}
         value={Phoenix.HTML.Form.normalize_value(@type, @value)}
         class={[
-          "mt-2 block w-full rounded-lg text-primary focus:ring-secondary/20 sm:text-sm sm:leading-6",
+          "block w-full rounded-lg text-primary focus:ring-secondary/20 sm:text-sm sm:leading-6",
           @errors == [] && "border-secondary/30 focus:border-secondary",
           @errors != [] && "border-danger focus:border-danger"
         ]}
@@ -476,8 +476,8 @@ defmodule PworldleWeb.CoreComponents do
 
     ~H"""
     <div class={["overflow-y-auto px-4 sm:overflow-visible sm:px-0", @class]}>
-      <table class="w-[40rem] mt-11 sm:w-full">
-        <thead class="text-sm text-left leading-6 text-primary/70">
+      <table class="w-[40rem] sm:w-full">
+        <thead class="text-sm leading-6 text-primary/70">
           <tr>
             <th :for={col <- @col} class="p-0 pb-4 pr-6 font-normal">{col[:label]}</th>
             <th :if={@action != []} class="relative p-0 pb-4">

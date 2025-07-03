@@ -9,11 +9,13 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(country: Countries.get_random())
-     |> assign(countries: Countries.list_countries())
-     |> assign(form: guess_form())
-     |> assign(guess: %Guess{})
-     |> assign(guesses: [])}
+     |> assign(:country, Countries.get_random())
+     |> assign(:countries, Countries.list_countries())
+     |> assign_new(:search_results, & &1.countries)
+     |> assign(:typeahead, false)
+     |> assign(:form, guess_form())
+     |> assign(:guess, %Guess{})
+     |> assign(:guesses, [])}
   end
 
   @impl true
@@ -34,45 +36,64 @@ defmodule PworldleWeb.GuesserLive.Guesser do
 
     <div class="mx-auto min-h-screen p-4">
       <div class="max-w-2xl mx-auto">
-        <img class="w-64 mx-auto mb-8 rounded-lg" src={image_path(@country)} />
-        <div class="bg-white rounded-xl shadow-2xl overflow-hidden border-2 border-accent/20">
-          <div class="bg-gradient-to-r from-primary to-secondary p-4">
+        <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+        <div class="bg-white rounded-xl shadow-2xl border border-accent/20">
+          <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
             <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
           </div>
-          <div class="p-6">
-            <.table rows={@guesses} id="guess-table" class="w-full mb-6">
-              <:col :let={guess} label="Country" class="font-semibold text-primary">
+          <div class="p-6 flex flex-col gap-4">
+            <.simple_form
+              for={@form}
+              phx-submit="guess"
+              phx-change="change"
+              class="grid grid-cols-4 gap-4"
+            >
+              <div class="col-span-3 relative">
+                <.input
+                  field={@form[:country]}
+                  prompt="Select a country..."
+                  disabled={@guess.correct?}
+                  phx-focus="show-typeahead"
+                  phx-keydown="hide-typeahead"
+                  phx-key="Escape"
+                  autocomplete="off"
+                />
+                <ul
+                  :if={@typeahead}
+                  class="absolute z-10 top-full left-0 w-full max-h-80 overflow-y-auto bg-gray-100 rounded-lg shadow-lg flex flex-col"
+                >
+                  <li
+                    :for={country <- @search_results}
+                    class="text-primary hover:bg-white cursor-pointer p-2"
+                    phx-click="select-country"
+                    phx-value-country={country.name}
+                  >
+                    {country.name}
+                  </li>
+                </ul>
+              </div>
+              <.button
+                type="submit"
+                class="col-span-1 bg-secondary hover:bg-primary text-white"
+                disabled={@guess.correct?}
+              >
+                Guess
+              </.button>
+            </.simple_form>
+            <.table rows={@guesses} id="guess-table" class="w-full">
+              <:col :let={guess} label="" class="font-semibold text-primary">
                 {guess.guessed_country.name}
               </:col>
-              <:col :let={guess} label="Distance" class="text-secondary">
+              <:col :let={guess} label="" class="text-secondary">
                 {guess.distance.km.value} #{guess.distance.km.units}
               </:col>
-              <:col :let={guess} label="Bearing" class="text-center">
+              <:col :let={guess} label="" class="text-center">
                 <span class="text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
               </:col>
-              <:col :let={guess} label="%" class="text-warning font-medium">
+              <:col :let={guess} label="" class="text-warning font-medium">
                 {guess.distance.p.value} #{guess.distance.p.units}
               </:col>
             </.table>
-            <.simple_form for={@form} phx-submit="guess" phx-change="change" class="mb-6">
-              <div class="flex gap-4 items-start">
-                <.input
-                  type="select"
-                  field={@form[:country]}
-                  options={Enum.map(@countries, &{&1.name, &1.name})}
-                  prompt="Select a country..."
-                  disabled={@guess.correct?}
-                  class="flex-1 border-2 border-secondary/30 focus:border-secondary focus:ring-secondary/20 rounded-lg"
-                />
-                <.button
-                  type="submit"
-                  class="bg-secondary hover:bg-primary text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={@guess.correct?}
-                >
-                  Guess
-                </.button>
-              </div>
-            </.simple_form>
             <div class="flex gap-4">
               <.button
                 phx-click="dismiss"
@@ -97,9 +118,28 @@ defmodule PworldleWeb.GuesserLive.Guesser do
   @impl true
   def handle_event("dismiss", _, socket), do: {:noreply, dismiss(socket)}
   def handle_event("reveal", _, socket), do: {:noreply, assign(socket, reveal: true)}
-  @impl true
+  def handle_event("show-typeahead", _, socket), do: {:noreply, assign(socket, :typeahead, true)}
+  def handle_event("hide-typeahead", _, socket), do: {:noreply, assign(socket, :typeahead, false)}
+
   def handle_event("change", %{"guess" => attrs}, socket) do
-    {:noreply, assign(socket, :form, guess_form(attrs))}
+    countries = socket.assigns.countries
+    country_name = String.downcase(attrs["country"])
+
+    {:noreply,
+     socket
+     |> assign(:typeahead, true)
+     |> assign(:form, guess_form(attrs))
+     |> assign(
+       :search_results,
+       Enum.filter(countries, &(String.downcase(&1.name) =~ country_name))
+     )}
+  end
+
+  def handle_event("select-country", attrs, socket) do
+    {:noreply,
+     socket
+     |> assign(:typeahead, false)
+     |> assign(:form, guess_form(attrs))}
   end
 
   def handle_event("guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
@@ -126,7 +166,9 @@ defmodule PworldleWeb.GuesserLive.Guesser do
        |> assign(:form, guess_form())
        |> assign(:guess, guess)
        |> assign(:guesses, guesses ++ [guess])
-       |> assign(:reveal, length(guesses) == 5)}
+       |> assign(:reveal, length(guesses) == 5)
+       |> assign(:typeahead, false)
+       |> assign(:search_results, socket.assigns.countries)}
     end
   end
 
