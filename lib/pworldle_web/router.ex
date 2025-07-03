@@ -25,7 +25,7 @@ defmodule PworldleWeb.Router do
   scope "/", PworldleWeb do
     pipe_through :browser
 
-    live "/", GuesserLive.Guesser, :show
+    live "/", GuesserLive, :show
   end
 
   # Other scopes may use custom stacks.
