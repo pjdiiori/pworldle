@@ -1,0 +1,95 @@
+<.flash :if={@guess.correct?} kind={:info} title="Correct!">
+  <p>
+    The country is
+    <.link
+      target="_blank"
+      href={@guess.guessed_country.google_maps}
+      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
+    >
+      {@country.name}
+    </.link>
+  </p>
+</.flash>
+
+<div class="mx-auto min-h-screen p-4">
+  <div class="max-w-2xl mx-auto">
+    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+    <div class="bg-white rounded-xl shadow-2xl border border-accent/20">
+      <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
+        <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <.simple_form
+          for={@form}
+          phx-submit="guess"
+          phx-change="change"
+          class="grid grid-cols-4 gap-4"
+        >
+          <div class="col-span-3 relative">
+            <.input
+              field={@form[:country]}
+              prompt="Select a country..."
+              disabled={@guess.correct?}
+              phx-click="show-typeahead"
+              phx-click-away="hide-typeahead"
+              phx-keydown="set-focus"
+              autocomplete="off"
+            />
+            <ul
+              :if={@typeahead}
+              class="absolute z-10 top-full left-0 w-full max-h-80 overflow-y-auto bg-gray-100 rounded-lg shadow-lg flex flex-col"
+            >
+              <li
+                :for={{country, i} <- Enum.with_index(@search_results)}
+                class={[
+                  "text-primary hover:bg-gray-300 cursor-pointer p-2",
+                  i == @current_focus && "bg-gray-300"
+                ]}
+                phx-click="select-country"
+                phx-value-country={country.name}
+              >
+                {country.name}
+              </li>
+            </ul>
+          </div>
+          <.button
+            type="submit"
+            class="col-span-1 bg-secondary hover:bg-primary text-white"
+            disabled={@guess.correct?}
+          >
+            Guess
+          </.button>
+        </.simple_form>
+        <.table rows={@guesses} id="guess-table" class="w-full">
+          <:col :let={guess} label="" class="font-semibold">
+            {guess.guessed_country.name}
+          </:col>
+          <:col :let={guess} label="" class="text-center">
+            <%!-- add delimiter --%>
+            {guess.distance.km.value} {guess.distance.km.units}
+          </:col>
+          <:col :let={guess} label="" class="text-center">
+            <span class="text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
+          </:col>
+          <:col :let={guess} label="" class="text-center">
+            {guess.distance.p.value} {guess.distance.p.units}
+          </:col>
+        </.table>
+        <div class="flex gap-4">
+          <.button
+            phx-click="dismiss"
+            class="flex-1 bg-accent hover:bg-warning text-primary font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+          >
+            Randomize
+          </.button>
+          <.button
+            phx-click="reveal"
+            class="flex-1 bg-warning hover:bg-danger text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+          >
+            I Give Up
+          </.button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

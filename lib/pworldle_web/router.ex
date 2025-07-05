@@ -2,10 +2,18 @@ defmodule PworldleWeb.Router do
   use PworldleWeb, :router
 
   pipeline :browser do
-    plug :accepts, ["html"]
+    plug :accepts, [
+      "html",
+      "swiftui"
+    ]
+
     plug :fetch_session
     plug :fetch_live_flash
-    plug :put_root_layout, html: {PworldleWeb.Layouts, :root}
+
+    plug :put_root_layout,
+      html: {PworldleWeb.Layouts, :root},
+      swiftui: {PworldleWeb.Layouts.SwiftUI, :root}
+
     plug :protect_from_forgery
     plug :put_secure_browser_headers
   end
@@ -17,7 +25,7 @@ defmodule PworldleWeb.Router do
   scope "/", PworldleWeb do
     pipe_through :browser
 
-    live "/", GuesserLive.Guesser, :show
+    live "/", GuesserLive, :show
   end
 
   # Other scopes may use custom stacks.
