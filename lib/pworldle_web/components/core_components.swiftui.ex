@@ -158,10 +158,7 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     <VStack alignment="leading">
       <Picker id={@id} name={@name} selection={@value} {@rest}>
         <Text template="label">{@label}</Text>
-        <Text
-          :for={{name, value} <- @options}
-          tag={value}
-        >
+        <Text :for={{name, value} <- @options} tag={value}>
           {name}
         </Text>
       </Picker>
@@ -175,7 +172,9 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     <VStack alignment="leading">
       <LabeledContent>
         <Text template="label">{@label}</Text>
-        <Slider id={@id} name={@name} value={@value} lowerBound={@min} upperBound={@max} {@rest}>{@label}</Slider>
+        <Slider id={@id} name={@name} value={@value} lowerBound={@min} upperBound={@max} {@rest}>
+          {@label}
+        </Slider>
       </LabeledContent>
       <.error :for={msg <- @errors}>{msg}</.error>
     </VStack>
@@ -209,7 +208,9 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def input(%{type: "TextField"} = assigns, _interface) do
     ~LVN"""
     <VStack alignment="leading">
-      <TextField id={@id} name={@name} text={@value} prompt={@prompt} {@rest}><%= @placeholder || @label %></TextField>
+      <TextField id={@id} name={@name} text={@value} prompt={@prompt} {@rest}>
+        {@placeholder || @label}
+      </TextField>
       <.error :for={msg <- @errors}>{msg}</.error>
     </VStack>
     """
@@ -218,7 +219,9 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def input(%{type: "SecureField"} = assigns, _interface) do
     ~LVN"""
     <VStack alignment="leading">
-      <SecureField id={@id} name={@name} text={@value} prompt={@prompt} {@rest}><%= @placeholder || @label %></SecureField>
+      <SecureField id={@id} name={@name} text={@value} prompt={@prompt} {@rest}>
+        {@placeholder || @label}
+      </SecureField>
       <.error :for={msg <- @errors}>{msg}</.error>
     </VStack>
     """
@@ -229,7 +232,13 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     <VStack alignment="leading">
       <LabeledContent>
         <Text template="label">{@label}</Text>
-        <Toggle id={@id} name={@name} isOn={Map.get(assigns, :checked, Map.get(assigns, :value))} {@rest}></Toggle>
+        <Toggle
+          id={@id}
+          name={@name}
+          isOn={Map.get(assigns, :checked, Map.get(assigns, :value))}
+          {@rest}
+        >
+        </Toggle>
       </LabeledContent>
       <.error :for={msg <- @errors}>{msg}</.error>
     </VStack>
@@ -245,7 +254,7 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def error(assigns, _interface) do
     ~LVN"""
     <Group style="font(.caption); foregroundStyle(.red)">
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </Group>
     """
   end
@@ -269,13 +278,13 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
       "toolbar(content: :toolbar)"
     ]}>
       <Text template="title">
-        <%= render_slot(@inner_block) %>
+        {render_slot(@inner_block)}
       </Text>
       <Text :if={@subtitle != []} template="subtitle">
-        <%= render_slot(@subtitle) %>
+        {render_slot(@subtitle)}
       </Text>
       <ToolbarItemGroup template="toolbar">
-        <%= render_slot(@actions) %>
+        {render_slot(@actions)}
       </ToolbarItemGroup>
     </VStack>
     """
@@ -306,14 +315,14 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def modal(assigns, _interface) do
     ~LVN"""
     <VStack
-      id={@id}
       :if={@show}
+      id={@id}
       style='sheet(isPresented: attr("presented"), content: :content)'
       presented={@show}
       phx-change={@on_cancel}
     >
       <VStack template="content">
-        <%= render_slot(@inner_block) %>
+        {render_slot(@inner_block)}
       </VStack>
     </VStack>
     """
@@ -370,8 +379,8 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def flash_group(assigns, _interface) do
     ~LVN"""
     <Group id={@id}>
-      <.flash kind={:info} title={"Success!"} flash={@flash} />
-      <.flash kind={:error} title={"Error!"} flash={@flash} />
+      <.flash kind={:info} title="Success!" flash={@flash} />
+      <.flash kind={:error} title="Error!" flash={@flash} />
     </Group>
     """
   end
@@ -416,20 +425,28 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     <.form :let={f} for={@for} as={@as} {@rest}>
       <Form>
         <%= if @section == [] do %>
-          <%= render_slot(@inner_block, f) %>
+          {render_slot(@inner_block, f)}
         <% else %>
           <%= for section <- @section do %>
             <Section>
-              <Text :if={not is_nil(Map.get(section, :header))} template={:header} content={Map.get(section, :header)} />
+              <Text
+                :if={not is_nil(Map.get(section, :header))}
+                template={:header}
+                content={Map.get(section, :header)}
+              />
 
-              <%= render_slot(section) %>
-              <Text :if={not is_nil(Map.get(section, :footer))} template={:footer} content={Map.get(section, :footer)} />
+              {render_slot(section)}
+              <Text
+                :if={not is_nil(Map.get(section, :footer))}
+                template={:footer}
+                content={Map.get(section, :footer)}
+              />
             </Section>
           <% end %>
         <% end %>
         <Section :if={@actions != []}>
           <%= for action <- @actions do %>
-            <%= render_slot(action, f) %>
+            {render_slot(action, f)}
           <% end %>
         </Section>
       </Form>
@@ -455,17 +472,20 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def button(%{type: "submit"} = assigns, _interface) do
     ~LVN"""
     <Section>
-      <LiveButton style={[
-        "buttonStyle(.borderedProminent)",
-        "controlSize(.large)",
-        "listRowInsets(EdgeInsets())",
-        "listRowBackground(:empty)"
-      ]} {@rest}>
+      <LiveButton
+        style={[
+          "buttonStyle(.borderedProminent)",
+          "controlSize(.large)",
+          "listRowInsets(EdgeInsets())",
+          "listRowBackground(:empty)"
+        ]}
+        {@rest}
+      >
         <Group style={[
           "frame(maxWidth: .infinity)",
           "bold(true)"
         ]}>
-          <%= render_slot(@inner_block) %>
+          {render_slot(@inner_block)}
         </Group>
       </LiveButton>
     </Section>
@@ -475,7 +495,7 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def button(assigns, _interface) do
     ~LVN"""
     <Button {@rest}>
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </Button>
     """
   end
@@ -510,20 +530,17 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     ~LVN"""
     <Table id={@id}>
       <Group template="columns">
-        <TableColumn :for={col <- @col}><%= col[:label] %></TableColumn>
+        <TableColumn :for={col <- @col}>{col[:label]}</TableColumn>
         <TableColumn :if={@action != []} />
       </Group>
       <Group template="rows">
-        <TableRow
-          :for={{row, i} <- Enum.with_index(@rows)}
-          id={(@row_id && @row_id.(row)) || i}
-        >
+        <TableRow :for={{row, i} <- Enum.with_index(@rows)} id={(@row_id && @row_id.(row)) || i}>
           <VStack :for={col <- @col}>
-            <%= render_slot(col, @row_item.(row)) %>
+            {render_slot(col, @row_item.(row))}
           </VStack>
           <HStack :if={@action != []}>
             <%= for action <- @action do %>
-              <%= render_slot(action, @row_item.(row)) %>
+              {render_slot(action, @row_item.(row))}
             <% end %>
           </HStack>
         </TableRow>
@@ -550,8 +567,8 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
     ~LVN"""
     <List>
       <LabeledContent :for={item <- @item}>
-        <Text template="label"><%= item.title %></Text>
-        <%= render_slot(item) %>
+        <Text template="label">{item.title}</Text>
+        {render_slot(item)}
       </LabeledContent>
     </List>
     """
@@ -631,8 +648,8 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
   def image(assigns, _interface) do
     ~LVN"""
     <AsyncImage url={@url} {@rest}>
-      <Group template="phase.empty" :if={@empty != []}>
-        <%= render_slot(@empty) %>
+      <Group :if={@empty != []} template="phase.empty">
+        {render_slot(@empty)}
       </Group>
       <.image_success slot={@success} />
       <.image_failure slot={@failure} />
@@ -642,28 +659,40 @@ defmodule PworldleWeb.CoreComponents.SwiftUI do
 
   defp image_success(%{slot: [%{inner_block: nil}]} = assigns, _interface) do
     ~LVN"""
-    <AsyncImage image template="phase.success" :for={slot <- @slot} class={Map.get(slot, :class)} {%{ style: Map.get(slot, :style) }} />
+    <AsyncImage
+      :for={slot <- @slot}
+      image
+      template="phase.success"
+      class={Map.get(slot, :class)}
+      {%{ style: Map.get(slot, :style) }}
+    />
     """
   end
 
   defp image_success(assigns, _interface) do
     ~LVN"""
-    <Group template="phase.success" :if={@slot != []}>
-      <%= render_slot(@slot) %>
+    <Group :if={@slot != []} template="phase.success">
+      {render_slot(@slot)}
     </Group>
     """
   end
 
   defp image_failure(%{slot: [%{inner_block: nil}]} = assigns, _interface) do
     ~LVN"""
-    <AsyncImage error template="phase.failure" :for={slot <- @slot} class={Map.get(slot, :class)} {%{ style: Map.get(slot, :style) }} />
+    <AsyncImage
+      :for={slot <- @slot}
+      error
+      template="phase.failure"
+      class={Map.get(slot, :class)}
+      {%{ style: Map.get(slot, :style) }}
+    />
     """
   end
 
   defp image_failure(assigns, _interface) do
     ~LVN"""
-    <Group template="phase.failure" :if={@slot != []}>
-      <%= render_slot(@slot) %>
+    <Group :if={@slot != []} template="phase.failure">
+      {render_slot(@slot)}
     </Group>
     """
   end

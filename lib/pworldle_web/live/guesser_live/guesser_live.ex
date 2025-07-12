@@ -10,8 +10,12 @@ defmodule PworldleWeb.GuesserLive do
     {:ok,
      socket
      |> assign(:country, Countries.get_random())
-     |> assign(:countries, Countries.list_countries())
+     |> assign(:countries, Enum.sort_by(Countries.list_countries(), & &1.name))
      |> assign_new(:search_results, & &1.countries)
+     |> assign_new(
+       :options,
+       &for(c <- &1.countries, not is_nil(c.name), do: {c.name, c.name})
+     )
      |> assign(:typeahead, false)
      |> assign(:current_focus, -1)
      |> assign(:form, guess_form())
@@ -77,7 +81,13 @@ defmodule PworldleWeb.GuesserLive do
 
   def handle_event("guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
+  def handle_event("guess", %{"country" => country}, socket) do
+    handle_event("guess", %{"guess" => %{"country" => country}}, socket)
+  end
+
   def handle_event("guess", %{"guess" => attrs}, socket) do
+    dbg(attrs)
+
     changeset = guess_changeset(attrs)
     guesses = socket.assigns.guesses
 

@@ -15,7 +15,10 @@ defmodule PworldleWeb.GuesserLive.SwiftUI do
         </.flash>
 
         <VStack style="maxWidth(400); alignment(.center)">
-          <Image name={String.downcase(@country.code)} style="resizable(); aspectRatio(contentMode: .fit);" />
+          <Image
+            name={String.downcase(@country.code)}
+            style="foregroundStyle(.teal); resizable(); aspectRatio(contentMode: .fit); frame(width: 256); cornerRadius(8); padding(.bottom, 32); shadow(color: .black.opacity(0.5), radius: 5, x: 10, y: 10);"
+          />
 
           <VStack style="backgroundColor(.white); cornerRadius(12); shadow(radius: 8); border(color: .gray.opacity(0.2))">
             <VStack style="backgroundColor(.blue); cornerRadius(12, corners: [.topLeading, .topTrailing]); padding(16)">
@@ -25,77 +28,51 @@ defmodule PworldleWeb.GuesserLive.SwiftUI do
             </VStack>
 
             <VStack>
-                <HStack>
-                  <VStack>
-                    <.input
-                      field={@form[:country]}
-                      type="Picker"
-                      prompt="Select a country..."
-                      disabled={@guess.correct?}
-                      options={for c <- @countries, do: {c.name, c.name}}
-                    />
+              <.form id="guess-form" for={@form} phx-change="change" phx-submit="guess">
+                <.input
+                  style="width(100)"
+                  field={@form[:country]}
+                  type="Picker"
+                  label="Select a country..."
+                  options={@options}
+                  disabled={@guess.correct?}
+                />
 
-                    <%!-- <VStack
-                      :if={@typeahead}
-                      style="backgroundColor(.gray.opacity(0.1)); cornerRadius(8); maxHeight(320); frame(maxWidth: .infinity)"
-                    >
-                      <ScrollView>
-                        <VStack style="spacing(0)">
-                          <Button
-                            :for={{country, i} <- Enum.with_index(@search_results)}
-                            style={[
-                              "frame(maxWidth: .infinity); alignment(.leading); padding(8)",
-                              i == @current_focus && "backgroundColor(.gray.opacity(0.3))"
-                            ]}
-                            phx-click="select-country"
-                            phx-value-country={country.name}
-                          >
-                            <Text style="color(.blue)">{country.name}</Text>
-                          </Button>
-                        </VStack>
-                      </ScrollView>
-                    </VStack> --%>
-                  </VStack>
-
-                  <.button
-                    type="submit"
-                    style="backgroundColor(.orange); color(.white)"
-                    disabled={@guess.correct?}
-                  >
-                    Guess
-                  </.button>
-                </HStack>
-
-              <.table rows={@guesses} id="guess-table" style="frame(maxWidth: .infinity)">
-                <:col :let={guess} label="" style="font(.headline)">
-                  <Text>{guess.guessed_country.name}</Text>
-                </:col>
-                <:col :let={guess} label="" style="alignment(.center)">
-                  <Text>{guess.distance.km.value} {guess.distance.km.units}</Text>
-                </:col>
-                <:col :let={guess} label="" style="alignment(.center)">
-                  <Text style="font(.title)">{pick_emoji(guess.bearing, guess.correct?)}</Text>
-                </:col>
-                <:col :let={guess} label="" style="alignment(.center)">
-                  <Text>{guess.distance.p.value} {guess.distance.p.units}</Text>
-                </:col>
-              </.table>
-
-              <HStack style="spacing(16)">
-                <.button
-                  phx-click="dismiss"
-                  style="frame(maxWidth: .infinity); backgroundColor(.gray.opacity(0.2)); color(.blue); bold(true); padding(12); cornerRadius(8)"
-                >
-                  Randomize
+                <.button type="submit" phx-click="guess" phx-value-country={@form[:country].value}>
+                  Guess
                 </.button>
-                <.button
-                  phx-click="reveal"
-                  style="frame(maxWidth: .infinity); backgroundColor(.red); color(.white); bold(true); padding(12); cornerRadius(8)"
-                >
-                  I Give Up
-                </.button>
-              </HStack>
+              </.form>
             </VStack>
+
+            <.table rows={@guesses} id="guess-table" style="frame(maxWidth: .infinity)">
+              <:col :let={guess} label="" style="font(.headline)">
+                <Text>{guess.guessed_country.name}</Text>
+              </:col>
+              <:col :let={guess} label="" style="alignment(.center)">
+                <Text>{guess.distance.km.value} {guess.distance.km.units}</Text>
+              </:col>
+              <:col :let={guess} label="" style="alignment(.center)">
+                <Text style="font(.title)">{pick_emoji(guess.bearing, guess.correct?)}</Text>
+              </:col>
+              <:col :let={guess} label="" style="alignment(.center)">
+                <Text>{guess.distance.p.value} {guess.distance.p.units}</Text>
+              </:col>
+            </.table>
+
+            <HStack style="spacing(16)">
+              <.button
+                phx-click="dismiss"
+                style="frame(maxWidth: .infinity); backgroundColor(.gray.opacity(0.2)); color(.blue); bold(true); padding(12); cornerRadius(8)"
+              >
+                Randomize
+              </.button>
+              <.button
+                phx-click="reveal"
+                style="frame(maxWidth: .infinity); backgroundColor(.red); color(.white); bold(true); padding(12); cornerRadius(8)"
+              >
+                I Give Up
+              </.button>
+            </HStack>
           </VStack>
         </VStack>
       </VStack>
