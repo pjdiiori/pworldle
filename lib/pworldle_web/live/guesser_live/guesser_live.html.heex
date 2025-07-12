@@ -10,6 +10,18 @@
     </.link>
   </p>
 </.flash>
+<.flash :if={@reveal} kind={:info} title="Better Luck Next Time!">
+  <p>
+    The country is
+    <.link
+      target="_blank"
+      href={@guess.guessed_country.google_maps}
+      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
+    >
+      {@country.name}
+    </.link>
+  </p>
+</.flash>
 
 <div class="mx-auto min-h-screen p-4">
   <div class="max-w-2xl mx-auto">
@@ -29,7 +41,7 @@
             <.input
               field={@form[:country]}
               prompt="Select a country..."
-              disabled={@guess.correct?}
+              disabled={@guess.correct? || @reveal}
               phx-click="show-typeahead"
               phx-click-away="hide-typeahead"
               phx-keydown="set-focus"
@@ -55,7 +67,7 @@
           <.button
             type="submit"
             class="col-span-1 bg-secondary hover:bg-primary text-white"
-            disabled={@guess.correct?}
+            disabled={@guess.correct? || @reveal}
           >
             Guess
           </.button>
@@ -80,7 +92,7 @@
             phx-click="dismiss"
             class="flex-1 bg-accent hover:bg-warning text-primary font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
           >
-            Randomize
+            New Country
           </.button>
           <.button
             phx-click="reveal"

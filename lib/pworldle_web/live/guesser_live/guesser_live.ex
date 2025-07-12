@@ -9,12 +9,13 @@ defmodule PworldleWeb.GuesserLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
+     |> assign(:reveal, false)
      |> assign(:country, Countries.get_random())
      |> assign(:countries, Enum.sort_by(Countries.list_countries(), & &1.name))
      |> assign_new(:search_results, & &1.countries)
      |> assign_new(
        :options,
-       &for(c <- &1.countries, not is_nil(c.name), do: {c.name, c.name})
+       &for(c <- &1.countries, do: {c.name, c.name})
      )
      |> assign(:typeahead, false)
      |> assign(:current_focus, -1)
@@ -96,10 +97,13 @@ defmodule PworldleWeb.GuesserLive do
            &(String.downcase(&1.name) == String.downcase(attrs["country"]))
          ) do
       nil ->
+        IO.inspect("nil")
         {:noreply, socket}
 
       country ->
+        dbg(country)
         guess = Guesses.create_guess(country, socket.assigns.country)
+        dbg(guess)
 
         if guess in guesses do
           {:error, changeset} =
@@ -131,6 +135,7 @@ defmodule PworldleWeb.GuesserLive do
 
   defp dismiss(socket) do
     socket
+    |> assign(:reveal, false)
     |> assign(:country, Countries.get_random())
     |> assign(:guess, %Guess{})
     |> assign(:guesses, [])
