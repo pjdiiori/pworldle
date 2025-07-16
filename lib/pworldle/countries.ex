@@ -4,27 +4,25 @@ defmodule Pworldle.Countries do
   @excluded_countries ["fm", "mh", "mp"]
 
   def list_countries() do
-    normalize(Countries.all())
+    Countries.all()
+    |> Enum.reject(&(&1.alpha2 in @excluded_countries))
+    |> normalize()
   end
 
   def get_codes() do
-    Enum.map(Countries.all(), & &1.alpha2)
+    Enum.map(list_countries(), & &1.alpha2)
   end
 
   def get_names() do
-    Enum.map(Countries.all(), & &1.name)
+    Enum.map(list_countries(), & &1.name)
   end
 
   def get_random() do
-    Countries.all()
-    |> Enum.random()
-    |> normalize()
+    Enum.random(list_countries())
   end
 
   def get_by_name(name) do
-    Countries.all()
-    |> Enum.find(&(&1.name == name))
-    |> normalize()
+    Enum.find(list_countries(), &(&1.name == name))
   end
 
   def filter_by(attr, value) do

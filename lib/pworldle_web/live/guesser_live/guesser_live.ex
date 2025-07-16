@@ -9,9 +9,14 @@ defmodule PworldleWeb.GuesserLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
+     |> assign(:reveal, false)
      |> assign(:country, Countries.get_random())
-     |> assign(:countries, Countries.list_countries())
+     |> assign(:countries, Enum.sort_by(Countries.list_countries(), & &1.name))
      |> assign_new(:search_results, & &1.countries)
+     |> assign_new(
+       :options,
+       &for(c <- &1.countries, do: {c.name, c.name})
+     )
      |> assign(:typeahead, false)
      |> assign(:current_focus, -1)
      |> assign(:form, guess_form())
@@ -77,7 +82,13 @@ defmodule PworldleWeb.GuesserLive do
 
   def handle_event("guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
+  def handle_event("guess", %{"country" => country}, socket) do
+    handle_event("guess", %{"guess" => %{"country" => country}}, socket)
+  end
+
   def handle_event("guess", %{"guess" => attrs}, socket) do
+    dbg(attrs)
+
     changeset = guess_changeset(attrs)
     guesses = socket.assigns.guesses
 
@@ -86,10 +97,13 @@ defmodule PworldleWeb.GuesserLive do
            &(String.downcase(&1.name) == String.downcase(attrs["country"]))
          ) do
       nil ->
+        IO.inspect("nil")
         {:noreply, socket}
 
       country ->
+        dbg(country)
         guess = Guesses.create_guess(country, socket.assigns.country)
+        dbg(guess)
 
         if guess in guesses do
           {:error, changeset} =
@@ -121,13 +135,14 @@ defmodule PworldleWeb.GuesserLive do
 
   defp dismiss(socket) do
     socket
+    |> assign(:reveal, false)
     |> assign(:country, Countries.get_random())
     |> assign(:guess, %Guess{})
     |> assign(:guesses, [])
   end
 
   defp image_path(country) do
-    "#{PworldleWeb.Endpoint.url()}/images/countries/#{country.code}.svg"
+    "/images/countries/#{country.code}.svg"
   end
 
   defp pick_emoji(bearing, correct?) do
