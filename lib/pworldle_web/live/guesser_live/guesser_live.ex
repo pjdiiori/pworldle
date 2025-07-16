@@ -87,8 +87,6 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   def handle_event("guess", %{"guess" => attrs}, socket) do
-    dbg(attrs)
-
     changeset = guess_changeset(attrs)
     guesses = socket.assigns.guesses
 
@@ -97,13 +95,10 @@ defmodule PworldleWeb.GuesserLive do
            &(String.downcase(&1.name) == String.downcase(attrs["country"]))
          ) do
       nil ->
-        IO.inspect("nil")
         {:noreply, socket}
 
       country ->
-        dbg(country)
         guess = Guesses.create_guess(country, socket.assigns.country)
-        dbg(guess)
 
         if guess in guesses do
           {:error, changeset} =
