@@ -66,6 +66,26 @@ defmodule PworldleWeb.GuesserLive.SwiftUI do
               </.form>
               <VStack style="animation(.default)">
                 <VStack
+                  :if={@reveal}
+                  id={"reveal-#{@country.name}"}
+                  style="
+                        background(Color.gray.opacity(0.1));
+                        clipShape(.rect(cornerRadius: 8));
+                        padding(4);
+                        transition(.asymmetric(insertion: .push(from: .top), removal: .move(edge: .top)));
+                      "
+                >
+                  <HStack style="justifyContent(.spaceBetween) padding(8)">
+                    <Link
+                      destination={@country.google_maps}
+                      style="font(.subheadline); bold(true); foregroundStyle(.blue)"
+                    >
+                      {@country.name}
+                    </Link>
+                    <Text style="font(.title)">🌎</Text>
+                  </HStack>
+                </VStack>
+                <VStack
                   :for={guess <- @guesses}
                   id={"guess-#{guess.guessed_country.name}"}
                   style="
@@ -76,7 +96,18 @@ defmodule PworldleWeb.GuesserLive.SwiftUI do
                       "
                 >
                   <HStack style="justifyContent(.spaceBetween) padding(8)">
-                    <Text style="font(.subheadline); bold(true)">{guess.guessed_country.name}</Text>
+                    <%= if guess.correct? do %>
+                      <Link
+                        destination={@guess.guessed_country.google_maps}
+                        style="font(.subheadline); bold(true); foregroundStyle(.blue)"
+                      >
+                        {guess.guessed_country.name}
+                      </Link>
+                    <% else %>
+                      <Text style="font(.subheadline); bold(true);">
+                        {guess.guessed_country.name}
+                      </Text>
+                    <% end %>
                     <Text style="font(.caption); foregroundStyle(.secondary)">
                       {guess.distance.km.value} {guess.distance.km.units} • {guess.distance.p.value} {guess.distance.p.units}
                     </Text>
