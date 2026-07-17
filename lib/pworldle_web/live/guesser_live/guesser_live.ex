@@ -1,6 +1,5 @@
 defmodule PworldleWeb.GuesserLive do
   use PworldleWeb, :live_view
-  use PworldleNative, :live_view
 
   alias Ecto.Changeset
   alias Pworldle.{Guess, Countries, Guesses}
