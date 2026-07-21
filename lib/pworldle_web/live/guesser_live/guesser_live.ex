@@ -81,10 +81,6 @@ defmodule PworldleWeb.GuesserLive do
 
   def handle_event("guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
-  def handle_event("guess", %{"country" => country}, socket) do
-    handle_event("guess", %{"guess" => %{"country" => country}}, socket)
-  end
-
   def handle_event("guess", %{"guess" => attrs}, socket) do
     changeset = guess_changeset(attrs)
     guesses = socket.assigns.guesses
@@ -96,8 +92,8 @@ defmodule PworldleWeb.GuesserLive do
       nil ->
         {:noreply, socket}
 
-      country ->
-        guess = Guesses.create_guess(country, socket.assigns.country)
+      guessed_country ->
+        guess = Guesses.create_guess(guessed_country, socket.assigns.country)
 
         if guess in guesses do
           {:error, changeset} =

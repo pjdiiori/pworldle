@@ -45,12 +45,15 @@ config :pworldle, PworldleWeb.Endpoint,
 # Watch static and templates for browser reloading.
 config :pworldle, PworldleWeb.Endpoint,
   live_reload: [
+    notify: [
+      live_view: [
+        ~r"lib/pworldle_web/(live|components)/.*(ex|heex)$"
+      ]
+    ],
     patterns: [
       ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
       ~r"priv/gettext/.*(po)$",
-      ~r"lib/pworldle_web/(controllers|live|components)/.*(ex|heex)$",
-      ~r"lib/pworldle_web/(live|components)/.*neex$",
-      ~r"lib/pworldle_web/styles/.*ex$",
+      ~r"lib/pworldle_web/controllers/.*(ex|heex)$",
       ~r"priv/static/*.styles$"
     ]
   ]
