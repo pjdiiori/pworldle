@@ -39,31 +39,25 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, socket}
   end
 
-  # def handle_event("live_select_blur", %{"id" => ls_id}, socket) do
-  #   send_update(LiveSelect.Component, id: ls_id, value: "")
-
-  #   {:noreply, assign(socket, :form, guess_form(%{"country" => ""}))}
-  # end
-
   def handle_event("select-country", %{"guess" => attrs}, socket) do
-    {:noreply, assign(socket, :form, guess_form(attrs))}
+    {:noreply,
+     socket
+     |> assign(:form, guess_form(attrs))
+     |> push_event("focus-element", %{"id" => "guess-button"})}
   end
 
   def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
   def handle_event("submit-guess", %{"guess" => attrs}, socket) do
+    %{guesses: guesses, countries: countries, country: country} = socket.assigns
     changeset = guess_changeset(attrs)
-    guesses = socket.assigns.guesses
 
-    case Enum.find(
-           socket.assigns.countries,
-           &(String.downcase(&1.name) == String.downcase(attrs["country"]))
-         ) do
+    case Enum.find(countries, &(String.downcase(&1.name) == String.downcase(attrs["country"]))) do
       nil ->
         {:noreply, socket}
 
       guessed_country ->
-        guess = Guesses.create_guess(guessed_country, socket.assigns.country)
+        guess = Guesses.create_guess(guessed_country, country)
 
         if guess in guesses do
           {:error, changeset} =
@@ -79,7 +73,8 @@ defmodule PworldleWeb.GuesserLive do
            |> assign(:guess, guess)
            |> assign(:guesses, [guess | guesses])
            |> assign(:reveal, length(guesses) == 5)
-           |> assign(:search_results, reset_search_results(socket.assigns.countries))}
+           |> assign(:search_results, reset_search_results(countries))
+           |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
         end
     end
   end

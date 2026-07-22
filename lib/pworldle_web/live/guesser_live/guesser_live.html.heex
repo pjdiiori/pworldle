@@ -31,6 +31,14 @@
         <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
       </div>
       <div class="p-6 flex flex-col gap-4">
+        <script :type={Phoenix.LiveView.ColocatedJS}>
+          window.addEventListener('phx:focus-element', (event) => {
+            requestAnimationFrame(() => {
+              const el = document.getElementById(event.detail.id)
+              if (el) el.focus()
+            })
+          })
+        </script>
         <.simple_form for={@form} phx-submit="submit-guess" phx-change="select-country">
           <div class="grid grid-cols-4 gap-4">
             <.live_select
