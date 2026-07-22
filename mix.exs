@@ -32,11 +32,11 @@ defmodule Pworldle.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:phoenix, "~> 1.7.21"},
+      {:phoenix, "~> 1.8"},
       {:phoenix_ecto, "~> 4.4"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_view, "~> 1.0"},
+      {:phoenix_live_view, "~> 1.2"},
       {:floki, ">= 0.30.0", only: :test},
       {:phoenix_live_dashboard, "~> 0.8.3"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
@@ -56,10 +56,6 @@ defmodule Pworldle.MixProject do
       {:math, "~> 0.6.0"},
       {:exmoji, "~> 0.3.0"},
       {:countries, "~> 1.6"},
-      {:live_view_native, "~> 0.4.0-rc.1"},
-      {:live_view_native_stylesheet, "~> 0.4.0-rc.1"},
-      {:live_view_native_swiftui, "~> 0.4.0-rc.1"},
-      {:live_view_native_live_form, "~> 0.4.0-rc.1"},
       {:live_select, "~> 1.0"}
     ]
   end
