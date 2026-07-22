@@ -19,15 +19,14 @@ defmodule PworldleWeb.ConnCase do
 
   using do
     quote do
+      use PworldleWeb, :verified_routes
+      import Phoenix.ConnTest
+      import Plug.Conn
+      import PworldleWeb.ConnCase
       # The default endpoint for testing
       @endpoint PworldleWeb.Endpoint
 
-      use PworldleWeb, :verified_routes
-
       # Import conveniences for testing with connections
-      import Plug.Conn
-      import Phoenix.ConnTest
-      import PworldleWeb.ConnCase
     end
   end
 

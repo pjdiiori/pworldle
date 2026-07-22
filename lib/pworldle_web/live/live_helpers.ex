@@ -1,6 +1,7 @@
 defmodule PworldleWeb.LiveHelpers do
   # import Phoenix.LiveView
   # import Phoenix.Component
+  @moduledoc false
 
   # alias Phoenix.LiveView.JS
 

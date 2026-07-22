@@ -1,4 +1,5 @@
 defmodule Pworldle.Country do
+  @moduledoc false
   defstruct [
     :code,
     :name,

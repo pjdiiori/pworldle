@@ -1,5 +1,7 @@
 defmodule Pworldle.Guesses do
+  @moduledoc false
   import Pworldle.GeoUtils
+
   alias Pworldle.Guess
 
   def create_guess(guessed, compared_to) do

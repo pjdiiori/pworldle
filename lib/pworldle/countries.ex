@@ -1,23 +1,24 @@
 defmodule Pworldle.Countries do
+  @moduledoc false
   alias Pworldle.Country
 
   @excluded_countries ["fm", "mh", "mp"]
 
-  def list_countries() do
+  def list_countries do
     Countries.all()
     |> Enum.reject(&(&1.alpha2 in @excluded_countries))
     |> normalize()
   end
 
-  def get_codes() do
+  def get_codes do
     Enum.map(list_countries(), & &1.alpha2)
   end
 
-  def get_names() do
+  def get_names do
     Enum.map(list_countries(), & &1.name)
   end
 
-  def get_random() do
+  def get_random do
     Enum.random(list_countries())
   end
 

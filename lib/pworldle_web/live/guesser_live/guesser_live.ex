@@ -1,9 +1,13 @@
 defmodule PworldleWeb.GuesserLive do
+  @moduledoc false
   use PworldleWeb, :live_view
+
   import LiveSelect
 
   alias Ecto.Changeset
-  alias Pworldle.{Guess, Countries, Guesses}
+  alias Pworldle.Countries
+  alias Pworldle.Guess
+  alias Pworldle.Guesses
 
   @impl true
   def mount(_params, _session, socket) do
@@ -45,8 +49,7 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, assign(socket, :form, guess_form(attrs))}
   end
 
-  def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket),
-    do: {:noreply, socket}
+  def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
   def handle_event("submit-guess", %{"guess" => attrs}, socket) do
     changeset = guess_changeset(attrs)
@@ -82,7 +85,7 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
-  defp guess_form(changeset = %Changeset{}), do: to_form(changeset, as: :guess)
+  defp guess_form(%Changeset{} = changeset), do: to_form(changeset, as: :guess)
   defp guess_form(attrs), do: attrs |> guess_changeset() |> guess_form()
 
   defp guess_changeset(attrs) do

@@ -1,6 +1,8 @@
 defmodule Pworldle.Guess do
+  @moduledoc false
   alias Pworldle.Country
-  alias Pworldle.Geo.Structs.{Distance, Bearing}
+  alias Pworldle.Geo.Structs.Bearing
+  alias Pworldle.Geo.Structs.Distance
 
   defstruct guessed_country: %Country{},
             compared_to: %Country{},
