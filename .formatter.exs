@@ -6,7 +6,7 @@
 # end
 [
   import_deps: [:phoenix],
-  plugins: [Phoenix.LiveView.HTMLFormatter],
+  plugins: [Styler, Phoenix.LiveView.HTMLFormatter],
   inputs: ["*.{heex,ex,exs,neex}", "{config,lib,test}/**/*.{heex,ex,exs,neex}"],
   sigil: :H
 ]

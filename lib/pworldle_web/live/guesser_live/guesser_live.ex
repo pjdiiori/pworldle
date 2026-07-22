@@ -1,5 +1,6 @@
 defmodule PworldleWeb.GuesserLive do
   use PworldleWeb, :live_view
+  import LiveSelect
 
   alias Ecto.Changeset
   alias Pworldle.{Guess, Countries, Guesses}
@@ -11,11 +12,7 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:reveal, false)
      |> assign(:country, Countries.get_random())
      |> assign(:countries, Enum.sort_by(Countries.list_countries(), & &1.name))
-     |> assign_new(:search_results, & &1.countries)
-     |> assign_new(
-       :options,
-       &for(c <- &1.countries, do: {c.name, c.name})
-     )
+     |> assign_new(:search_results, &reset_search_results(&1.countries))
      |> assign(:typeahead, false)
      |> assign(:current_focus, -1)
      |> assign(:form, guess_form())
@@ -26,62 +23,32 @@ defmodule PworldleWeb.GuesserLive do
   @impl true
   def handle_event("dismiss", _, socket), do: {:noreply, dismiss(socket)}
   def handle_event("reveal", _, socket), do: {:noreply, assign(socket, reveal: true)}
-  def handle_event("show-typeahead", _, socket), do: {:noreply, assign(socket, :typeahead, true)}
 
-  def handle_event("hide-typeahead", _, socket),
-    do: {:noreply, assign(socket, typeahead: false, current_focus: -1)}
+  def handle_event("live_select_change", %{"text" => search_text, "id" => ls_id}, socket) do
+    lower = &String.downcase(&1)
 
-  def handle_event("set-focus", %{"key" => "Escape"}, socket),
-    do: {:noreply, assign(socket, typeahead: false, current_focus: -1)}
+    search_results =
+      for %{name: name} <- socket.assigns.countries, lower.(name) =~ lower.(search_text), do: name
 
-  def handle_event("set-focus", %{"key" => "ArrowDown"}, socket) do
-    search_results = socket.assigns.search_results
+    send_update(LiveSelect.Component, id: ls_id, options: search_results)
 
-    {:noreply,
-     socket
-     |> assign(:typeahead, true)
-     |> update(:current_focus, &min(&1 + 1, length(search_results) - 1))}
+    {:noreply, socket}
   end
 
-  def handle_event("set-focus", %{"key" => "ArrowUp"}, socket),
-    do: {:noreply, update(socket, :current_focus, &max(&1 - 1, 0))}
+  # def handle_event("live_select_blur", %{"id" => ls_id}, socket) do
+  #   send_update(LiveSelect.Component, id: ls_id, value: "")
 
-  def handle_event("set-focus", %{"key" => "Enter"}, socket) do
-    case Enum.at(socket.assigns.search_results, socket.assigns.current_focus) do
-      nil ->
-        {:noreply, socket}
+  #   {:noreply, assign(socket, :form, guess_form(%{"country" => ""}))}
+  # end
 
-      country ->
-        {:noreply, assign(socket, :form, guess_form(%{"country" => country.name}))}
-    end
+  def handle_event("select-country", %{"guess" => attrs}, socket) do
+    {:noreply, assign(socket, :form, guess_form(attrs))}
   end
 
-  def handle_event("set-focus", _attrs, socket), do: {:noreply, socket}
+  def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket),
+    do: {:noreply, socket}
 
-  def handle_event("change", %{"guess" => attrs}, socket) do
-    countries = socket.assigns.countries
-    country_name = String.downcase(attrs["country"])
-
-    {:noreply,
-     socket
-     |> assign(:typeahead, true)
-     |> assign(:form, guess_form(attrs))
-     |> assign(
-       :search_results,
-       Enum.filter(countries, &(String.downcase(&1.name) =~ country_name))
-     )}
-  end
-
-  def handle_event("select-country", attrs, socket) do
-    {:noreply,
-     socket
-     |> assign(:typeahead, false)
-     |> assign(:form, guess_form(attrs))}
-  end
-
-  def handle_event("guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
-
-  def handle_event("guess", %{"guess" => attrs}, socket) do
+  def handle_event("submit-guess", %{"guess" => attrs}, socket) do
     changeset = guess_changeset(attrs)
     guesses = socket.assigns.guesses
 
@@ -105,12 +72,11 @@ defmodule PworldleWeb.GuesserLive do
         else
           {:noreply,
            socket
-           |> assign(:form, guess_form())
+           |> assign(:form, guess_form(%{"country" => ""}))
            |> assign(:guess, guess)
            |> assign(:guesses, [guess | guesses])
            |> assign(:reveal, length(guesses) == 5)
-           |> assign(:typeahead, false)
-           |> assign(:search_results, socket.assigns.countries)}
+           |> assign(:search_results, reset_search_results(socket.assigns.countries))}
         end
     end
   end
@@ -142,4 +108,6 @@ defmodule PworldleWeb.GuesserLive do
       "#{bearing.emoji}"
     end
   end
+
+  defp reset_search_results(countries), do: Enum.map(countries, & &1.name)
 end
