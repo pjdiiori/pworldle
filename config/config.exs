@@ -11,24 +11,11 @@ import Config
 config :esbuild,
   version: "0.17.11",
   pworldle: [
-    args: ~w(js/app.js --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/*),
+    args:
+      ~w(js/app.js --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
-    env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)}
+    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
-
-config :live_view_native,
-  plugins: [
-    LiveViewNative.SwiftUI
-  ]
-
-config :live_view_native_stylesheet,
-  content: [
-    swiftui: [
-      "lib/**/swiftui/*",
-      "lib/**/*swiftui*"
-    ]
-  ],
-  output: "priv/static/assets"
 
 # Configures Elixir's Logger
 config :logger, :console,
@@ -42,9 +29,6 @@ config :mime, :types, %{
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
-config :phoenix, :template_engines, neex: LiveViewNative.Template.Engine
-
-config :phoenix_template, :format_encoders, swiftui: Phoenix.HTML.Engine
 
 # Configures the mailer
 #

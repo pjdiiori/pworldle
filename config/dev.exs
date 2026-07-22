@@ -1,9 +1,5 @@
 import Config
 
-config :live_view_native_stylesheet,
-  annotations: true,
-  pretty: true
-
 # Do not include metadata nor timestamps in development logs
 config :logger, :console, format: "[$level] $message\n"
 
