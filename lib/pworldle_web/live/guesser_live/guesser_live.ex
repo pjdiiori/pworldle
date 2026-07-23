@@ -67,14 +67,18 @@ defmodule PworldleWeb.GuesserLive do
 
           {:noreply, assign(socket, :form, guess_form(changeset))}
         else
-          {:noreply,
-           socket
-           |> assign(:form, guess_form(%{"country" => ""}))
-           |> assign(:guess, guess)
-           |> assign(:guesses, [guess | guesses])
-           |> assign(:reveal, length(guesses) == 5)
-           |> assign(:search_results, reset_search_results(countries))
-           |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
+          socket =
+            socket
+            |> assign(:form, guess_form(%{"country" => ""}))
+            |> assign(:guess, guess)
+            |> assign(:guesses, [guess | guesses])
+            |> assign(:reveal, length(guesses) == 5)
+            |> assign(:search_results, reset_search_results(countries))
+            |> push_event("focus-element", %{"id" => "guess_country_text_input"})
+
+          socket = if guess.correct?, do: push_event(socket, "confetti", %{}), else: socket
+
+          {:noreply, socket}
         end
     end
   end
