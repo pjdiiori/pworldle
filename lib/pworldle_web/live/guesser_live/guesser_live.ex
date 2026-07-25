@@ -100,7 +100,8 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp image_path(country) do
-    "/images/countries/#{country.code}.svg"
+    filename = "#{country.code}.svg"
+    ~p"/images/countries/#{filename}"
   end
 
   defp pick_emoji(bearing, correct?) do
