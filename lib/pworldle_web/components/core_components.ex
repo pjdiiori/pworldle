@@ -117,8 +117,8 @@ defmodule PworldleWeb.CoreComponents do
       role="alert"
       class={[
         "fixed top-2 right-2 mr-2 w-80 sm:w-96 z-50 rounded-lg p-3 ring-1",
-        @kind == :info && "bg-secondary/10 text-secondary ring-secondary/30 fill-secondary",
-        @kind == :error && "bg-danger/10 text-danger shadow-md ring-danger/30 fill-danger"
+        @kind == :info && "bg-teal-100/80 text-secondary ring-secondary/30",
+        @kind == :error && "bg-warning/80 text-danger shadow-md ring-danger/30 fill-danger"
       ]}
       {@rest}
     >
@@ -474,8 +474,8 @@ defmodule PworldleWeb.CoreComponents do
       end
 
     ~H"""
-    <div class={["overflow-y-auto px-4 sm:overflow-visible sm:px-0", @class]}>
-      <table class="w-[40rem] sm:w-full">
+    <div class={["overflow-x-auto px-4 sm:overflow-visible sm:px-0", @class]}>
+      <table class="w-full">
         <thead class="text-sm leading-6 text-primary/70">
           <tr>
             <th :for={col <- @col} class="p-0 pb-4 pr-6 font-normal">{col[:label]}</th>
@@ -495,7 +495,7 @@ defmodule PworldleWeb.CoreComponents do
               phx-click={@row_click && @row_click.(row)}
               class={["relative p-0", @row_click && "hover:cursor-pointer"]}
             >
-              <div class="block p-2">
+              <div class="block p-1 sm:p-2">
                 <span class={["relative", i == 0 && "font-semibold", Map.get(col, :class)]}>
                   {render_slot(col, @row_item.(row))}
                 </span>

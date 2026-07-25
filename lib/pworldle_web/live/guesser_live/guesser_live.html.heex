@@ -4,19 +4,19 @@
     <.link
       target="_blank"
       href={@guess.guessed_country.google_maps}
-      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
+      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors underline"
     >
       {@country.name}
     </.link>
   </p>
 </.flash>
-<.flash :if={@reveal} kind={:info} title="Better Luck Next Time!">
+<.flash :if={@reveal} kind={:error} title="Better Luck Next Time!">
   <p>
     The country is
     <.link
       target="_blank"
       href={@country.google_maps}
-      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors"
+      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors underline"
     >
       {@country.name}
     </.link>
@@ -52,7 +52,7 @@
             <.button
               id="guess-button"
               type="submit"
-              class="col-span-1 bg-secondary hover:bg-primary text-white"
+              class="col-span-1 bg-secondary hover:bg-primary text-white !p-0"
               disabled={@guess.correct? || @reveal}
             >
               Guess
@@ -60,30 +60,30 @@
           </div>
         </.simple_form>
         <.table rows={@guesses} id="guess-table" class="w-full">
-          <:col :let={guess} label="" class="font-semibold">
+          <:col :let={guess} label="" class="font-semibold text-xs sm:text-sm break-words">
             {guess.guessed_country.name}
           </:col>
-          <:col :let={guess} label="" class="text-center">
+          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
             <%!-- add delimiter --%>
             {guess.distance.km.value} {guess.distance.km.units}
           </:col>
           <:col :let={guess} label="" class="text-center">
-            <span class="text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
+            <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
           </:col>
-          <:col :let={guess} label="" class="text-center">
+          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
             {guess.distance.p.value} {guess.distance.p.units}
           </:col>
         </.table>
         <div class="flex gap-4">
           <.button
             phx-click="dismiss"
-            class="flex-1 bg-accent hover:bg-warning text-primary font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+            class="flex-1 !px-0 bg-accent hover:bg-danger text-primary transition-colors duration-200"
           >
             New Country
           </.button>
           <.button
             phx-click="reveal"
-            class="flex-1 bg-warning hover:bg-danger text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200"
+            class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
           >
             I Give Up
           </.button>
