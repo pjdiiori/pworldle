@@ -6,6 +6,7 @@ defmodule PworldleWeb.GuesserLive do
 
   alias Ecto.Changeset
   alias Pworldle.Countries
+  alias Pworldle.Country
   alias Pworldle.Guess
   alias Pworldle.Guesses
 
@@ -114,4 +115,21 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp reset_search_results(countries), do: Enum.map(countries, & &1.name)
+
+  attr :country, Country, required: true
+
+  defp flash_link(assigns) do
+    ~H"""
+    <p class="flex gap-1">
+      The country is
+      <.link
+        target="_blank"
+        href={@country.google_maps}
+        class="flex text-sm font-semibold leading-6 items-center text-primary hover:text-secondary transition-colors underline"
+      >
+        {@country.name} <.icon name="hero-arrow-top-right-on-square-micro" class="size-3 mb-1" />
+      </.link>
+    </p>
+    """
+  end
 end

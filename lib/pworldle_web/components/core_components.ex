@@ -118,7 +118,7 @@ defmodule PworldleWeb.CoreComponents do
       class={[
         "fixed top-2 right-2 mr-2 w-80 sm:w-96 z-50 rounded-lg p-3 ring-1",
         @kind == :info && "bg-teal-100/80 text-secondary ring-secondary/30",
-        @kind == :error && "bg-warning/80 text-danger shadow-md ring-danger/30 fill-danger"
+        @kind == :error && "bg-orange-200/80 text-danger shadow-md ring-danger/30 fill-danger"
       ]}
       {@rest}
     >

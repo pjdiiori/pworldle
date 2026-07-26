@@ -1,26 +1,8 @@
 <.flash :if={@guess.correct?} kind={:info} title="Correct!">
-  <p>
-    The country is
-    <.link
-      target="_blank"
-      href={@guess.guessed_country.google_maps}
-      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors underline"
-    >
-      {@country.name}
-    </.link>
-  </p>
+  <.flash_link country={@country} />
 </.flash>
 <.flash :if={@reveal} kind={:error} title="Better Luck Next Time!">
-  <p>
-    The country is
-    <.link
-      target="_blank"
-      href={@country.google_maps}
-      class="text-sm font-semibold leading-6 text-primary hover:text-secondary transition-colors underline"
-    >
-      {@country.name}
-    </.link>
-  </p>
+  <.flash_link country={@country} />
 </.flash>
 
 <div id="confetti-hook" phx-hook="Confetti"></div>
@@ -64,8 +46,7 @@
             {guess.guessed_country.name}
           </:col>
           <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
-            <%!-- add delimiter --%>
-            {guess.distance.km.value} {guess.distance.km.units}
+            {Number.Delimit.number_to_delimited(guess.distance.km.value, precision: 0)} {guess.distance.km.units}
           </:col>
           <:col :let={guess} label="" class="text-center">
             <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
@@ -77,13 +58,17 @@
         <div class="flex gap-4">
           <.button
             phx-click="dismiss"
-            class="flex-1 !px-0 bg-accent hover:bg-danger text-primary transition-colors duration-200"
+            class={
+              "flex-1 !px-0 text-primary transition-colors duration-200
+              #{if(@guess.correct? || @reveal, do: "animate-color-scroll text-white hover:opacity-70", else: "bg-accent hover:bg-danger")}"
+            }
           >
             New Country
           </.button>
           <.button
             phx-click="reveal"
             class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
+            disabled={@guess.correct? || @reveal}
           >
             I Give Up
           </.button>
