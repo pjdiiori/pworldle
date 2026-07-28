@@ -408,8 +408,8 @@ defmodule PworldleWeb.CoreComponents do
 
   def error(assigns) do
     ~H"""
-    <p class="mt-3 flex gap-3 text-sm leading-6 text-danger">
-      <.icon name="hero-exclamation-circle-mini" class="mt-0.5 h-5 w-5 flex-none" />
+    <p class="flex mt-1 ml-1 gap-1 items-center text-sm leading-6 text-danger">
+      <.icon name="hero-exclamation-circle-mini" class="mt-0.5 h-4 w-4 flex-none" />
       {render_slot(@inner_block)}
     </p>
     """

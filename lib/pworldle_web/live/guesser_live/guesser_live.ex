@@ -16,8 +16,7 @@ defmodule PworldleWeb.GuesserLive do
      socket
      |> assign(:reveal, false)
      |> assign(:country, Countries.get_random())
-     |> assign(:countries, Enum.sort_by(Countries.list_countries(), & &1.name))
-     |> assign_new(:search_results, &reset_search_results(&1.countries))
+     |> assign(:country_names, Enum.map(Countries.list_countries(), & &1.name))
      |> assign(:typeahead, false)
      |> assign(:current_focus, -1)
      |> assign(:form, guess_form())
@@ -30,14 +29,11 @@ defmodule PworldleWeb.GuesserLive do
   def handle_event("reveal", _, socket), do: {:noreply, assign(socket, reveal: true)}
 
   def handle_event("live_select_change", %{"text" => search_text, "id" => ls_id}, socket) do
-    lower = &String.downcase(&1)
-
-    search_results =
-      for %{name: name} <- socket.assigns.countries, lower.(name) =~ lower.(search_text), do: name
+    search_results = search_countries(socket.assigns.country_names, search_text)
 
     send_update(LiveSelect.Component, id: ls_id, options: search_results)
 
-    {:noreply, socket}
+    {:noreply, assign(socket, :form, guess_form(%{"country" => search_text}))}
   end
 
   def handle_event("select-country", %{"guess" => attrs}, socket) do
@@ -50,10 +46,10 @@ defmodule PworldleWeb.GuesserLive do
   def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
 
   def handle_event("submit-guess", %{"guess" => attrs}, socket) do
-    %{guesses: guesses, countries: countries, country: country} = socket.assigns
+    %{guesses: guesses, country: country} = socket.assigns
     changeset = guess_changeset(attrs)
 
-    case Enum.find(countries, &(String.downcase(&1.name) == String.downcase(attrs["country"]))) do
+    case Enum.find(Countries.list_countries(), &(normalize_string(&1.name) == normalize_string(attrs["country"]))) do
       nil ->
         {:noreply, socket}
 
@@ -74,7 +70,6 @@ defmodule PworldleWeb.GuesserLive do
             |> assign(:guess, guess)
             |> assign(:guesses, [guess | guesses])
             |> assign(:reveal, length(guesses) == 5)
-            |> assign(:search_results, reset_search_results(countries))
             |> push_event("focus-element", %{"id" => "guess_country_text_input"})
 
           socket = if guess.correct?, do: push_event(socket, "confetti", %{}), else: socket
@@ -114,7 +109,19 @@ defmodule PworldleWeb.GuesserLive do
     end
   end
 
-  defp reset_search_results(countries), do: Enum.map(countries, & &1.name)
+  defp search_countries(country_names, search_text) do
+    Enum.filter(country_names, fn
+      ^search_text -> true
+      name -> normalize_string(name) =~ normalize_string(search_text)
+    end)
+  end
+
+  defp normalize_string(string) do
+    string
+    |> String.downcase()
+    |> String.normalize(:nfd)
+    |> String.replace(~r/\p{Mn}/u, "")
+  end
 
   attr :country, Country, required: true
 

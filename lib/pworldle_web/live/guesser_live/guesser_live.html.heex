@@ -23,18 +23,21 @@
           })
         </script>
         <.simple_form for={@form} phx-submit="submit-guess" phx-change="select-country">
-          <div class="grid grid-cols-4 gap-4">
-            <.live_select
-              field={@form[:country]}
-              style={:tailwind}
-              options={@search_results}
-              dropdown_extra_class="max-h-64 overflow-scroll"
-              container_extra_class="col-span-3"
-            />
+          <div class="flex gap-4 items-start">
+            <div class="flex flex-col w-3/4">
+              <.live_select
+                id="live_select_component"
+                field={@form[:country]}
+                style={:tailwind}
+                options={@country_names}
+                dropdown_extra_class="max-h-64 overflow-scroll"
+              />
+              <.error :for={{msg, _} <- @form[:country].errors}>{msg}</.error>
+            </div>
             <.button
               id="guess-button"
               type="submit"
-              class="col-span-1 bg-secondary hover:bg-primary text-white !p-0"
+              class="w-1/4 h-10 bg-secondary hover:bg-primary text-white !p-0"
               disabled={@guess.correct? || @reveal}
             >
               Guess
