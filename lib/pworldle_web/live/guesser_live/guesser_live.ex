@@ -16,9 +16,7 @@ defmodule PworldleWeb.GuesserLive do
      socket
      |> assign(:reveal, false)
      |> assign(:country, Countries.get_random())
-     |> assign(:country_names, Enum.map(Countries.list_countries(), & &1.name))
-     |> assign(:typeahead, false)
-     |> assign(:current_focus, -1)
+     |> assign(:country_options, country_options())
      |> assign(:form, guess_form())
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])}
@@ -28,12 +26,15 @@ defmodule PworldleWeb.GuesserLive do
   def handle_event("dismiss", _, socket), do: {:noreply, dismiss(socket)}
   def handle_event("reveal", _, socket), do: {:noreply, assign(socket, reveal: true)}
 
-  def handle_event("live_select_change", %{"text" => search_text, "id" => ls_id}, socket) do
-    search_results = search_countries(socket.assigns.country_names, search_text)
+  def handle_event("live_select_change", %{"text" => search_text, "id" => id}, socket) do
+    search_results = search_countries(socket.assigns.country_options, search_text)
 
-    send_update(LiveSelect.Component, id: ls_id, options: search_results)
+    send_update(LiveSelect.Component, id: id, options: search_results)
 
-    {:noreply, assign(socket, :form, guess_form(%{"country" => search_text}))}
+    {:noreply,
+     socket
+     |> assign(:form, guess_form(%{"country" => search_text}))
+     |> assign(:live_select_options, search_results)}
   end
 
   def handle_event("select-country", %{"guess" => attrs}, socket) do
@@ -109,11 +110,21 @@ defmodule PworldleWeb.GuesserLive do
     end
   end
 
-  defp search_countries(country_names, search_text) do
-    Enum.filter(country_names, fn
-      ^search_text -> true
-      name -> normalize_string(name) =~ normalize_string(search_text)
+  defp search_countries(country_options, search_text) do
+    normalized_search = normalize_string(search_text)
+    contains = &(normalize_string(&1) =~ normalized_search)
+    jaro = fn n -> n |> normalize_string() |> String.jaro_distance(normalized_search) >= 0.75 end
+
+    country_options
+    |> Enum.reduce_while([], fn %{value: name, label: label} = option, acc ->
+      cond do
+        normalized_search == normalize_string(name) -> {:halt, [option]}
+        normalized_search == normalize_string(label) -> {:halt, [option]}
+        contains.(name) || contains.(label) || jaro.(name) || jaro.(label) -> {:cont, [option | acc]}
+        true -> {:cont, acc}
+      end
     end)
+    |> Enum.reverse()
   end
 
   defp normalize_string(string) do
@@ -121,6 +132,14 @@ defmodule PworldleWeb.GuesserLive do
     |> String.downcase()
     |> String.normalize(:nfd)
     |> String.replace(~r/\p{Mn}/u, "")
+  end
+
+  defp country_options do
+    Enum.map(Countries.list_countries(), fn
+      %{name: "Andorra"} -> %{label: "Andorra", value: "Andorra"}
+      %{name: "Côte d'Ivoire"} -> %{label: "Ivory Coast", value: "Côte d'Ivoire"}
+      %{name: name, aliases: [common_name | _rest]} -> %{label: common_name, value: name}
+    end)
   end
 
   attr :country, Country, required: true

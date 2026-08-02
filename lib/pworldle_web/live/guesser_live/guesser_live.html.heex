@@ -1,7 +1,7 @@
 <.flash :if={@guess.correct?} kind={:info} title="Correct!">
   <.flash_link country={@country} />
 </.flash>
-<.flash :if={@reveal} kind={:error} title="Better Luck Next Time!">
+<.flash :if={@reveal && !@guess.correct?} kind={:error} title="Better Luck Next Time!">
   <.flash_link country={@country} />
 </.flash>
 
@@ -26,12 +26,24 @@
           <div class="flex gap-4 items-start">
             <div class="flex flex-col w-3/4">
               <.live_select
-                id="live_select_component"
                 field={@form[:country]}
                 style={:tailwind}
-                options={@country_names}
-                dropdown_extra_class="max-h-64 overflow-scroll"
-              />
+                options={@country_options}
+                dropdown_extra_class="max-h-64 overflow-scroll shadow-2xl"
+                available_option_class="cursor-pointer hover:bg-gray-400 rounded group"
+              >
+                <:option :let={option}>
+                  <div class="flex gap-1 items-baseline">
+                    <p>{option.value}</p>
+                    <p
+                      :if={option.value != option.label}
+                      class="text-xs italic text-sky-400 group-hover:text-sky-300"
+                    >
+                      ({option.label})
+                    </p>
+                  </div>
+                </:option>
+              </.live_select>
               <.error :for={{msg, _} <- @form[:country].errors}>{msg}</.error>
             </div>
             <.button
