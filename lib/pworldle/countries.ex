@@ -1,8 +1,7 @@
 defmodule Pworldle.Countries do
   @moduledoc false
-  alias Pworldle.Country
 
-  @excluded_countries ["fm", "mh", "mp"]
+  @excluded_countries ["AN", "FM", "MH", "MP"]
 
   def list_countries do
     Countries.all()
@@ -30,15 +29,16 @@ defmodule Pworldle.Countries do
     normalize(Countries.filter_by(attr, value))
   end
 
-  @spec normalize(map() | [map()]) :: Country.t()
+  @spec normalize(map() | [map()]) :: Pworldle.Country.t()
   defp normalize([%{} | _] = countries) do
     Enum.map(countries, &normalize/1)
   end
 
-  defp normalize(%{} = country) do
-    %Country{
+  defp normalize(%Countries.Country{} = country) do
+    %Pworldle.Country{
       code: country.alpha2,
       name: country.name,
+      aliases: country.unofficial_names,
       latlng: [country.geo[:latitude], country.geo[:longitude]],
       google_maps: "https://www.google.com/maps/place/#{URI.encode(country.name)}",
       cca3: country.alpha3,

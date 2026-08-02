@@ -3,6 +3,7 @@ defmodule Pworldle.Country do
   defstruct [
     :code,
     :name,
+    :aliases,
     :latlng,
     :google_maps,
     :cca3,
@@ -12,6 +13,7 @@ defmodule Pworldle.Country do
   @type t :: %__MODULE__{
           code: String.t(),
           name: String.t(),
+          aliases: [String.t()],
           latlng: List.t(float()),
           google_maps: String.t(),
           cca3: String.t(),
