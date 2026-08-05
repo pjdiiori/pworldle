@@ -1,9 +1,4 @@
-<.flash :if={@guess.correct?} kind={:info} title="Correct!">
-  <.flash_link country={@country} />
-</.flash>
-<.flash :if={@reveal && !@guess.correct?} kind={:error} title="Better Luck Next Time!">
-  <.flash_link country={@country} />
-</.flash>
+<.flash_result country={@country} guess={@guess} reveal={@reveal} />
 
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">

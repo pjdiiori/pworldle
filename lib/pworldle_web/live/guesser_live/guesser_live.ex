@@ -143,19 +143,41 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   attr :country, Country, required: true
+  attr :guess, Guess, required: true
+  attr :reveal, :boolean, required: true
 
-  defp flash_link(assigns) do
+  defp flash_result(assigns) do
+    flash_state =
+      case assigns do
+        %{guess: %{correct?: true}} -> [show?: true, kind: :info, title: "Correct"]
+        %{guess: %{correct?: false}, reveal: true} -> [show?: true, kind: :error, title: "Better Luck Next Time!"]
+        _ -> [show?: false]
+      end
+
+    assigns = assign(assigns, flash_state)
+
     ~H"""
-    <p class="flex gap-1">
-      The country is
-      <.link
-        target="_blank"
-        href={@country.google_maps}
-        class="flex text-sm font-semibold leading-6 items-center text-primary hover:text-secondary transition-colors underline"
-      >
-        {@country.name} <.icon name="hero-arrow-top-right-on-square-micro" class="size-3 mb-1" />
-      </.link>
-    </p>
+    <.flash :if={@show?} kind={@kind} title={@title}>
+      <div class="flex gap-2 items-end">
+        <p class="text-sm">
+          The country is <span class="font-semibold text-primary underline">{@country.name}</span>
+        </p>
+        <.link
+          target="_blank"
+          href={@country.google_maps}
+          class="text-primary hover:text-secondary hover:scale-125"
+        >
+          <.icon name="hero-map-pin" class="size-5" />
+        </.link>
+        <.link
+          target="_blank"
+          href={@country.wiki}
+          class="text-primary hover:text-secondary hover:scale-125"
+        >
+          <.icon name="hero-magnifying-glass" class="size-5" />
+        </.link>
+      </div>
+    </.flash>
     """
   end
 end

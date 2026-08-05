@@ -6,6 +6,7 @@ defmodule Pworldle.Country do
     :aliases,
     :latlng,
     :google_maps,
+    :wiki,
     :cca3,
     :region
   ]
@@ -16,6 +17,7 @@ defmodule Pworldle.Country do
           aliases: [String.t()],
           latlng: List.t(float()),
           google_maps: String.t(),
+          wiki: String.t(),
           cca3: String.t(),
           region: String.t()
         }

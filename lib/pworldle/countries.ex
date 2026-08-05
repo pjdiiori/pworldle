@@ -1,7 +1,7 @@
 defmodule Pworldle.Countries do
   @moduledoc false
 
-  @excluded_countries ["AN", "FM", "MH", "MP"]
+  @excluded_countries ["AN", "FM", "MH", "MP", "UM"]
 
   def list_countries do
     Countries.all()
@@ -41,6 +41,7 @@ defmodule Pworldle.Countries do
       aliases: country.unofficial_names,
       latlng: [country.geo[:latitude], country.geo[:longitude]],
       google_maps: "https://www.google.com/maps/place/#{URI.encode(country.name)}",
+      wiki: "https://en.wikipedia.org/wiki/#{URI.encode(country.name)}",
       cca3: country.alpha3,
       region: country.region
     }
