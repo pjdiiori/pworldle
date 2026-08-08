@@ -60,7 +60,8 @@ defmodule Pworldle.MixProject do
       {:exmoji, "~> 0.3.0"},
       {:countries, "~> 1.6"},
       {:live_select, "~> 1.0"},
-      {:live_debugger, "~> 1.0.0", only: :dev}
+      {:live_debugger, "~> 1.0.0", only: :dev},
+      {:puid, "~> 2.1"}
     ]
   end
 
