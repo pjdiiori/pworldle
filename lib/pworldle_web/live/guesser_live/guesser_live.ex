@@ -72,8 +72,7 @@ defmodule PworldleWeb.GuesserLive do
             |> assign(:guesses, [guess | guesses])
             |> assign(:reveal, length(guesses) == 5)
             |> push_event("focus-element", %{"id" => "guess_country_text_input"})
-
-          socket = if guess.correct?, do: push_event(socket, "confetti", %{}), else: socket
+            |> then(&if(guess.correct?, do: push_event(&1, "confetti", %{}), else: &1))
 
           {:noreply, socket}
         end
