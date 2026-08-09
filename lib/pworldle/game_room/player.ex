@@ -8,11 +8,13 @@ defmodule Pworldle.GameRoom.Player do
   @type role :: :host | :participant
   @type t :: %__MODULE__{name: String.t(), role: role(), pid: pid()}
 
-  @spec create(String.t(), pid(), GameRoom.players()) :: :ok | {:error, atom()}
+  @type error_reason :: :name_taken | :duplicate_pid
+
+  @spec create(String.t(), pid(), GameRoom.players()) :: {:ok, t()} | {:error, error_reason()}
   def create(name, pid, players) do
     with :ok <- validate_name(name, players),
          :ok <- validate_pid(pid, players) do
-      %__MODULE__{pid: pid, name: name, role: :participant}
+      {:ok, %__MODULE__{pid: pid, name: name, role: :participant}}
     end
   end
 
