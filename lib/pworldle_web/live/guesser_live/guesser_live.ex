@@ -15,6 +15,7 @@ defmodule PworldleWeb.GuesserLive do
     {:ok,
      socket
      |> assign(:reveal, false)
+     |> assign(:made_selection?, false)
      |> assign(:country, Countries.get_random())
      |> assign(:country_options, country_options())
      |> assign(:form, guess_form())
@@ -41,6 +42,7 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply,
      socket
      |> assign(:form, guess_form(attrs))
+     |> assign(:made_selection?, true)
      |> push_event("focus-element", %{"id" => "guess-button"})}
   end
 
@@ -71,6 +73,7 @@ defmodule PworldleWeb.GuesserLive do
             |> assign(:guess, guess)
             |> assign(:guesses, [guess | guesses])
             |> assign(:reveal, length(guesses) == 5)
+            |> assign(:made_selection?, false)
             |> push_event("focus-element", %{"id" => "guess_country_text_input"})
             |> then(&if(guess.correct?, do: push_event(&1, "confetti", %{}), else: &1))
 

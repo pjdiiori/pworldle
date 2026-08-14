@@ -26,6 +26,7 @@
                 options={@country_options}
                 dropdown_extra_class="max-h-64 overflow-scroll shadow-2xl"
                 available_option_class="cursor-pointer hover:bg-gray-400 rounded group"
+                allow_clear={true}
               >
                 <:option :let={option}>
                   <div class="flex gap-1 items-baseline">
@@ -45,7 +46,7 @@
               id="guess-button"
               type="submit"
               class="w-1/4 h-10 bg-secondary hover:bg-primary text-white !p-0"
-              disabled={@guess.correct? || @reveal}
+              disabled={@guess.correct? || @reveal || !@made_selection?}
             >
               Guess
             </.button>
