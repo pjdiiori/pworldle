@@ -83,7 +83,7 @@ defmodule Pworldle.GameRoom do
       |> Map.new(fn {c, i} -> {i, c} end)
 
     host = Player.create_host(host_name, host_pid)
-    send(host_pid, {:game_room_id, room_id})
+    send(host_pid, {:host_info, %{game_room_id: room_id, player: host}})
 
     {:ok, %__MODULE__{id: room_id, answers: answers, players: %{host_pid => host}}}
   end
@@ -94,9 +94,9 @@ defmodule Pworldle.GameRoom do
       {:ok, player} ->
         game_room = Map.update!(game_room, :players, &Map.put(&1, player.pid, player))
 
-        PubSub.pub(game_room.id, "player_joined", %{player: player})
+        PubSub.pub(game_room.id, "player_joined", %{players: game_room.players})
 
-        {:reply, {:ok, game_room.players}, game_room}
+        {:reply, {:ok, player}, game_room}
 
       error_reason ->
         {:reply, {:error, error_reason}, game_room}
