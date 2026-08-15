@@ -31,3 +31,28 @@
   background-size: 300% 100%;
   animation: color-scroll 2s linear infinite;
 }
+
+/* Cycles through the three continent globe icons. Apply alongside
+   hero-globe-americas, hero-globe-asia-australia and hero-globe-europe-africa
+   so all three --hero-* mask variables are defined on the element. */
+@keyframes globe-cycle {
+  0%,
+  30% {
+    -webkit-mask: var(--hero-globe-americas-solid);
+    mask: var(--hero-globe-americas-solid);
+  }
+  33%,
+  63% {
+    -webkit-mask: var(--hero-globe-asia-australia-solid);
+    mask: var(--hero-globe-asia-australia-solid);
+  }
+  66%,
+  96% {
+    -webkit-mask: var(--hero-globe-europe-africa-solid);
+    mask: var(--hero-globe-europe-africa-solid);
+  }
+}
+
+.animate-globe-cycle {
+  animation: globe-cycle 1s steps(1) infinite;
+}
