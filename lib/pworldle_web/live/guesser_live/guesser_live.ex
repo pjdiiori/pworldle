@@ -24,9 +24,12 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:form, guess_form())
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])
-     |> assign(:game_server_id, nil)
-     |> assign(:game_server_loading, false)
-     |> assign(:game_server_form, game_server_form())}
+     |> assign(:game_server, %{
+       id: nil,
+       loading: false,
+       form: game_server_form(),
+       players: []
+     })}
   end
 
   @impl true
@@ -96,11 +99,8 @@ defmodule PworldleWeb.GuesserLive do
     changeset = game_server_changeset(attrs)
 
     with {:ok, %{player_name: player_name, rounds: rounds}} <- Changeset.apply_action(changeset, :submit),
-         {:ok, game_server_pid} <- GameServer.new(self(), player_name, rounds) do
-      {:noreply,
-       socket
-       |> assign(:game_server_pid, game_server_pid)
-       |> assign(:game_server_loading, true)}
+         {:ok, _game_server_pid} <- GameServer.new(self(), player_name, rounds) do
+      {:noreply, update(socket, :game_server, &%{&1 | loading: true})}
     else
       {:error, %Changeset{} = changeset} ->
         {:noreply, assign(socket, :game_server_form, game_server_form(changeset))}
@@ -111,7 +111,7 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   @impl true
-  def handle_info({:host_info, %{game_server_id: _, player: _} = info}, socket) do
+  def handle_info({:host_info, %{game_server_name: _, player: _} = info}, socket) do
     :timer.sleep(2000)
     {:noreply, socket |> assign(info) |> assign(:game_server_loading, false)}
   end
@@ -178,11 +178,10 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
-  attr :game_server_id, :string
-  attr :game_server_loading, :boolean
-  attr :game_server_form, Phoenix.HTML.Form
+  attr :game_server, :map, required: true
+  attr :total_countries, :integer, default: @total_countries
 
-  defp game_server_modal_content(%{game_server_loading: true} = assigns) do
+  defp game_server_modal_content(%{game_server: %{loading: true}} = assigns) do
     ~H"""
     <span class="absolute size-16 top-16 rounded-full bg-gradient-to-l from-sky-600 to-sky-300" />
     <.icon
@@ -193,27 +192,27 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  defp game_server_modal_content(%{game_server_id: id} = assigns) when is_binary(id) do
+  defp game_server_modal_content(%{game_server: %{id: id}} = assigns) when is_binary(id) do
     ~H"""
     <p>Share this code with your friends so they can join your server:</p>
-    <p class="text-2xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server_id}</p>
+    <p class="text-2xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server.id}</p>
     """
   end
 
   defp game_server_modal_content(assigns) do
     ~H"""
-    <p>Start a game server to compete with friends! Who can guess all the countries first?</p>
+    <p>Start a game server to compete with friends! Who can guess each country the fastest?</p>
     <.simple_form
-      for={@game_server_form}
+      for={@game_server.form}
       phx-change="game-server-settings"
       phx-submit="new-game-server"
     >
       <div class="flex flex-col gap-5 items-center">
         <div class="flex gap-4">
-          <.input field={@game_server_form[:player_name]} placeholder="your name" />
+          <.input field={@game_server.form[:player_name]} placeholder="your name" />
           <.input
-            field={@game_server_form[:rounds]}
-            label={"#{Phoenix.HTML.Form.input_value(@game_server_form, :rounds)} rounds"}
+            field={@game_server.form[:rounds]}
+            label={"#{Phoenix.HTML.Form.input_value(@game_server.form, :rounds)} rounds"}
             type="range"
             min={5}
             max={20}

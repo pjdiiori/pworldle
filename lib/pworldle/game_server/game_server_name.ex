@@ -1,4 +1,4 @@
-defmodule Pworldle.GameServerId do
+defmodule Pworldle.GameServerName do
   @moduledoc false
   use Puid, chars: :alphanum_upper, bits: 32
 
