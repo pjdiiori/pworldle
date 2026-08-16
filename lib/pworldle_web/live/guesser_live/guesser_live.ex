@@ -7,7 +7,7 @@ defmodule PworldleWeb.GuesserLive do
   alias Ecto.Changeset
   alias Pworldle.Countries
   alias Pworldle.Country
-  alias Pworldle.GameRoom
+  alias Pworldle.GameServer
   alias Pworldle.Guess
   alias Pworldle.Guesses
 
@@ -24,9 +24,9 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:form, guess_form())
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])
-     |> assign(:game_room_id, nil)
-     |> assign(:game_room_loading, false)
-     |> assign(:game_room_form, game_room_form())}
+     |> assign(:game_server_id, nil)
+     |> assign(:game_server_loading, false)
+     |> assign(:game_server_form, game_server_form())}
   end
 
   @impl true
@@ -88,22 +88,22 @@ defmodule PworldleWeb.GuesserLive do
     end
   end
 
-  def handle_event("game-room-settings", %{"game_room" => attrs}, socket) do
-    {:noreply, assign(socket, :game_room_form, game_room_form(attrs))}
+  def handle_event("game-server-settings", %{"game_server" => attrs}, socket) do
+    {:noreply, assign(socket, :game_server_form, game_server_form(attrs))}
   end
 
-  def handle_event("new-game-room", %{"game_room" => attrs}, socket) do
-    changeset = game_room_changeset(attrs)
+  def handle_event("new-game-server", %{"game_server" => attrs}, socket) do
+    changeset = game_server_changeset(attrs)
 
     with {:ok, %{player_name: player_name, rounds: rounds}} <- Changeset.apply_action(changeset, :submit),
-         {:ok, game_room_pid} <- GameRoom.new(self(), player_name, rounds) do
+         {:ok, game_server_pid} <- GameServer.new(self(), player_name, rounds) do
       {:noreply,
        socket
-       |> assign(:game_room_pid, game_room_pid)
-       |> assign(:game_room_loading, true)}
+       |> assign(:game_server_pid, game_server_pid)
+       |> assign(:game_server_loading, true)}
     else
       {:error, %Changeset{} = changeset} ->
-        {:noreply, assign(socket, :game_room_form, game_room_form(changeset))}
+        {:noreply, assign(socket, :game_server_form, game_server_form(changeset))}
 
       _error ->
         {:noreply, put_flash(socket, :error, "Uh oh, an error occurred starting the server.")}
@@ -111,9 +111,9 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   @impl true
-  def handle_info({:host_info, %{game_room_id: _, player: _} = info}, socket) do
+  def handle_info({:host_info, %{game_server_id: _, player: _} = info}, socket) do
     :timer.sleep(2000)
-    {:noreply, socket |> assign(info) |> assign(:game_room_loading, false)}
+    {:noreply, socket |> assign(info) |> assign(:game_server_loading, false)}
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
@@ -178,11 +178,11 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
-  attr :game_room_id, :string
-  attr :game_room_loading, :boolean
-  attr :game_room_form, Phoenix.HTML.Form
+  attr :game_server_id, :string
+  attr :game_server_loading, :boolean
+  attr :game_server_form, Phoenix.HTML.Form
 
-  defp game_room_modal_content(%{game_room_loading: true} = assigns) do
+  defp game_server_modal_content(%{game_server_loading: true} = assigns) do
     ~H"""
     <span class="absolute size-16 top-16 rounded-full bg-gradient-to-l from-sky-600 to-sky-300" />
     <.icon
@@ -193,23 +193,27 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  defp game_room_modal_content(%{game_room_id: id} = assigns) when is_binary(id) do
+  defp game_server_modal_content(%{game_server_id: id} = assigns) when is_binary(id) do
     ~H"""
     <p>Share this code with your friends so they can join your server:</p>
-    <p class="text-2xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_room_id}</p>
+    <p class="text-2xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server_id}</p>
     """
   end
 
-  defp game_room_modal_content(assigns) do
+  defp game_server_modal_content(assigns) do
     ~H"""
     <p>Start a game server to compete with friends! Who can guess all the countries first?</p>
-    <.simple_form for={@game_room_form} phx-change="game-room-settings" phx-submit="new-game-room">
+    <.simple_form
+      for={@game_server_form}
+      phx-change="game-server-settings"
+      phx-submit="new-game-server"
+    >
       <div class="flex flex-col gap-5 items-center">
         <div class="flex gap-4">
-          <.input field={@game_room_form[:player_name]} placeholder="your name" />
+          <.input field={@game_server_form[:player_name]} placeholder="your name" />
           <.input
-            field={@game_room_form[:rounds]}
-            label={"#{Phoenix.HTML.Form.input_value(@game_room_form, :rounds)} rounds"}
+            field={@game_server_form[:rounds]}
+            label={"#{Phoenix.HTML.Form.input_value(@game_server_form, :rounds)} rounds"}
             type="range"
             min={5}
             max={20}
@@ -223,11 +227,11 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  defp game_room_form(attrs_or_changeset \\ %{})
-  defp game_room_form(%Changeset{} = changeset), do: to_form(changeset, as: :game_room)
-  defp game_room_form(attrs), do: attrs |> game_room_changeset() |> game_room_form()
+  defp game_server_form(attrs_or_changeset \\ %{})
+  defp game_server_form(%Changeset{} = changeset), do: to_form(changeset, as: :game_server)
+  defp game_server_form(attrs), do: attrs |> game_server_changeset() |> game_server_form()
 
-  defp game_room_changeset(attrs) do
+  defp game_server_changeset(attrs) do
     types = %{player_name: :string, rounds: :integer}
 
     {%{rounds: 10}, types}

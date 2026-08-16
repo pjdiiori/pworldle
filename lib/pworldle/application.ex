@@ -17,7 +17,7 @@ defmodule Pworldle.Application do
       # {Pworldle.Worker, arg},
       # Start to serve requests, typically the last entry
       PworldleWeb.Endpoint,
-      {Registry, keys: :unique, name: Pworldle.GameRoomRegistry}
+      {Registry, keys: :unique, name: Pworldle.GameServerRegistry}
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html
