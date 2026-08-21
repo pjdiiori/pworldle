@@ -235,6 +235,31 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
+  defp start_form(attrs_or_changeset \\ %{})
+  defp start_form(%Changeset{} = changeset), do: to_form(changeset, as: :start_server)
+  defp start_form(attrs), do: attrs |> start_game_server_changeset() |> start_form()
+
+  defp start_game_server_changeset(attrs) do
+    types = %{player_name: :string, rounds: :integer}
+
+    {%{rounds: 10}, types}
+    |> Changeset.cast(attrs, Map.keys(types))
+    |> Changeset.validate_required([:player_name])
+  end
+
+  defp join_form(attrs_or_changeset \\ %{})
+  defp join_form(%Changeset{} = changeset), do: to_form(changeset, as: :join_server)
+  defp join_form(attrs), do: attrs |> join_game_sever_changeset() |> join_form()
+
+  defp join_game_sever_changeset(attrs) do
+    types = %{player_name: :string, game_server_name: :string}
+    fields = Map.keys(types)
+
+    {%{}, types}
+    |> Changeset.cast(attrs, fields)
+    |> Changeset.validate_required(fields)
+  end
+
   attr :game_server, :map, required: true
   attr :total_countries, :integer, default: @total_countries
 
@@ -339,31 +364,6 @@ defmodule PworldleWeb.GuesserLive do
       </div>
     </.simple_form>
     """
-  end
-
-  defp start_form(attrs_or_changeset \\ %{})
-  defp start_form(%Changeset{} = changeset), do: to_form(changeset, as: :start_server)
-  defp start_form(attrs), do: attrs |> start_game_server_changeset() |> start_form()
-
-  defp start_game_server_changeset(attrs) do
-    types = %{player_name: :string, rounds: :integer}
-
-    {%{rounds: 10}, types}
-    |> Changeset.cast(attrs, Map.keys(types))
-    |> Changeset.validate_required([:player_name])
-  end
-
-  defp join_form(attrs_or_changeset \\ %{})
-  defp join_form(%Changeset{} = changeset), do: to_form(changeset, as: :join_server)
-  defp join_form(attrs), do: attrs |> join_game_sever_changeset() |> join_form()
-
-  defp join_game_sever_changeset(attrs) do
-    types = %{player_name: :string, game_server_name: :string}
-    fields = Map.keys(types)
-
-    {%{}, types}
-    |> Changeset.cast(attrs, fields)
-    |> Changeset.validate_required(fields)
   end
 
   attr :country, Country, required: true

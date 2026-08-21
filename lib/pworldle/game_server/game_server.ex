@@ -160,9 +160,11 @@ defmodule Pworldle.GameServer do
       game_server = %{game_server | current_round: 1}
       first_round = Round.new(game_server)
 
-      countdown(3, &PubSub.pub(game_server.name, "starting_in", %{starting_in: &1}), fn ->
-        PubSub.pub(game_server.name, "start", %{round: first_round})
-      end)
+      countdown(
+        3,
+        &PubSub.pub(game_server.name, "starting_in", %{starting_in: &1}),
+        fn -> PubSub.pub(game_server.name, "start", %{round: first_round}) end
+      )
 
       {:noreply, game_server}
     else
