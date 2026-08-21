@@ -8,6 +8,7 @@ defmodule PworldleWeb.GuesserLive do
   alias Pworldle.Countries
   alias Pworldle.Country
   alias Pworldle.GameServer
+  alias Pworldle.GameServer.PubSub
   alias Pworldle.Guess
   alias Pworldle.Guesses
 
@@ -25,10 +26,12 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])
      |> assign(:game_server, %{
-       id: nil,
+       name: nil,
        loading: false,
-       form: game_server_form(),
-       players: []
+       start_form: start_form(),
+       join_form: join_form(),
+       players: [],
+       rounds: 0
      })}
   end
 
@@ -91,19 +94,64 @@ defmodule PworldleWeb.GuesserLive do
     end
   end
 
-  def handle_event("game-server-settings", %{"game_server" => attrs}, socket) do
-    {:noreply, assign(socket, :game_server_form, game_server_form(attrs))}
+  def handle_event("change-game-server-settings", %{"join_server" => attrs}, socket) do
+    {:noreply, update(socket, :game_server, &%{&1 | join_form: join_form(attrs)})}
   end
 
-  def handle_event("new-game-server", %{"game_server" => attrs}, socket) do
-    changeset = game_server_changeset(attrs)
+  def handle_event("join-game-server", %{"join_server" => attrs}, socket) do
+    changeset = join_game_sever_changeset(attrs)
+
+    socket =
+      with {:ok, %{player_name: player_name, game_server_name: server_name}} <- Changeset.apply_action(changeset, :submit),
+           {:ok, %{players: players, rounds: rounds}} <- GameServer.join(server_name, player_name) do
+        PubSub.sub(server_name)
+
+        socket
+        |> update(:game_server, &%{&1 | name: server_name, players: players, rounds: rounds})
+        |> put_flash(:info, "Successfully joined the server")
+      else
+        {:error, %Changeset{} = changeset} ->
+          update(socket, :game_server, &%{&1 | join_form: join_form(changeset)})
+
+        {:error, :name_taken} ->
+          {:error, changeset} =
+            changeset
+            |> Changeset.add_error(:player_name, "name already taken")
+            |> Changeset.apply_action(:validate)
+
+          update(socket, :game_server, &%{&1 | join_form: join_form(changeset)})
+
+        {:error, :server_not_found} ->
+          {:error, changeset} =
+            changeset
+            |> Changeset.add_error(:game_server_name, "game server not found")
+            |> Changeset.apply_action(:validate)
+
+          update(socket, :game_server, &%{&1 | join_form: join_form(changeset)})
+
+        {:error, :game_already_started} ->
+          put_flash(socket, :error, "Too slow! That game already started.")
+
+        _error ->
+          put_flash(socket, :error, "Oops, something went wrong!")
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("change-game-server-settings", %{"start_server" => attrs}, socket) do
+    {:noreply, update(socket, :game_server, &%{&1 | start_form: start_form(attrs)})}
+  end
+
+  def handle_event("start-game-server", %{"start_server" => attrs}, socket) do
+    changeset = start_game_server_changeset(attrs)
 
     with {:ok, %{player_name: player_name, rounds: rounds}} <- Changeset.apply_action(changeset, :submit),
          {:ok, _game_server_pid} <- GameServer.new(self(), player_name, rounds) do
       {:noreply, update(socket, :game_server, &%{&1 | loading: true})}
     else
       {:error, %Changeset{} = changeset} ->
-        {:noreply, assign(socket, :game_server_form, game_server_form(changeset))}
+        {:noreply, update(socket, :game_server, &%{&1 | start_form: start_form(changeset)})}
 
       _error ->
         {:noreply, put_flash(socket, :error, "Uh oh, an error occurred starting the server.")}
@@ -111,9 +159,18 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   @impl true
-  def handle_info({:host_info, %{game_server_name: _, player: _} = info}, socket) do
+  def handle_info({:server_started, %{game_server_name: game_server_name, player: player}}, socket) do
     :timer.sleep(2000)
-    {:noreply, socket |> assign(info) |> assign(:game_server_loading, false)}
+    PubSub.sub(game_server_name)
+
+    {:noreply, update(socket, :game_server, &%{&1 | name: game_server_name, players: [player], loading: false})}
+  end
+
+  def handle_info(%{event: "player_joined", payload: %{players: players, new_player: new_player}}, socket) do
+    {:noreply,
+     socket
+     |> update(:game_server, &%{&1 | players: players})
+     |> put_flash(:info, "#{new_player.name} just joined the server")}
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
@@ -192,27 +249,67 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  defp game_server_modal_content(%{game_server: %{id: id}} = assigns) when is_binary(id) do
+  defp game_server_modal_content(%{game_server: %{name: name}} = assigns) when is_binary(name) do
     ~H"""
-    <p>Share this code with your friends so they can join your server:</p>
-    <p class="text-2xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server.id}</p>
+    <p>Share this code with your friends so they can join the server:</p>
+    <p class="text-3xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server.name}</p>
     """
   end
 
   defp game_server_modal_content(assigns) do
     ~H"""
-    <p>Start a game server to compete with friends! Who can guess each country the fastest?</p>
+    <div class="absolute top-6 left-5">
+      <button
+        id="modal-back-button"
+        phx-click={JS.hide() |> JS.hide(to: ".modal-form") |> JS.show(to: "#join-or-start")}
+        type="button"
+        class="flex-none opacity-20 hover:opacity-40 hidden"
+      >
+        <.icon name="hero-arrow-left" class="size-5" />
+      </button>
+    </div>
+    <div id="join-or-start">
+      <div class="flex flex-col gap-4 items-center">
+        <p>Join a game server to compete with friends! Who can guess each country the fastest?</p>
+        <div class="flex gap-4 items-center">
+          <.button
+            class="h-10 bg-secondary hover:bg-primary text-white"
+            phx-click={
+              JS.show(to: "#join-server-form")
+              |> JS.show(to: "#modal-back-button")
+              |> JS.hide(to: "#join-or-start")
+            }
+          >
+            Join a Server
+          </.button>
+          or
+          <.button
+            class="h-10 bg-primary hover:bg-primary text-white"
+            phx-click={
+              JS.show(to: "#start-server-form")
+              |> JS.show(to: "#modal-back-button")
+              |> JS.hide(to: "#join-or-start")
+            }
+          >
+            Start a Server
+          </.button>
+        </div>
+      </div>
+    </div>
     <.simple_form
-      for={@game_server.form}
-      phx-change="game-server-settings"
-      phx-submit="new-game-server"
+      id="start-server-form"
+      for={@game_server.start_form}
+      phx-change="change-game-server-settings"
+      phx-submit="start-game-server"
+      class="modal-form hidden"
     >
-      <div class="flex flex-col gap-5 items-center">
+      <div class="flex flex-col gap-4 items-center">
+        <p>Start up a new server, then share the server name with friends.</p>
         <div class="flex gap-4">
-          <.input field={@game_server.form[:player_name]} placeholder="your name" />
+          <.input field={@game_server.start_form[:player_name]} placeholder="your name" />
           <.input
-            field={@game_server.form[:rounds]}
-            label={"#{Phoenix.HTML.Form.input_value(@game_server.form, :rounds)} rounds"}
+            field={@game_server.start_form[:rounds]}
+            label={"#{Phoenix.HTML.Form.input_value(@game_server.start_form, :rounds)} rounds"}
             type="range"
             min={5}
             max={20}
@@ -223,19 +320,50 @@ defmodule PworldleWeb.GuesserLive do
         </.button>
       </div>
     </.simple_form>
+    <.simple_form
+      id="join-server-form"
+      for={@game_server.join_form}
+      phx-change="change-game-server-settings"
+      phx-submit="join-game-server"
+      class="modal-form hidden"
+    >
+      <div class="flex flex-col gap-4 items-center">
+        <p>Join a friend's server by entering the server name in here.</p>
+        <div class="flex gap-4">
+          <.input field={@game_server.join_form[:game_server_name]} placeholder="server name" />
+          <.input field={@game_server.join_form[:player_name]} placeholder="your name" />
+        </div>
+        <.button class="h-10 bg-secondary hover:bg-primary text-white" type="submit">
+          Join the Server
+        </.button>
+      </div>
+    </.simple_form>
     """
   end
 
-  defp game_server_form(attrs_or_changeset \\ %{})
-  defp game_server_form(%Changeset{} = changeset), do: to_form(changeset, as: :game_server)
-  defp game_server_form(attrs), do: attrs |> game_server_changeset() |> game_server_form()
+  defp start_form(attrs_or_changeset \\ %{})
+  defp start_form(%Changeset{} = changeset), do: to_form(changeset, as: :start_server)
+  defp start_form(attrs), do: attrs |> start_game_server_changeset() |> start_form()
 
-  defp game_server_changeset(attrs) do
+  defp start_game_server_changeset(attrs) do
     types = %{player_name: :string, rounds: :integer}
 
     {%{rounds: 10}, types}
-    |> Changeset.cast(attrs, [:player_name, :rounds])
+    |> Changeset.cast(attrs, Map.keys(types))
     |> Changeset.validate_required([:player_name])
+  end
+
+  defp join_form(attrs_or_changeset \\ %{})
+  defp join_form(%Changeset{} = changeset), do: to_form(changeset, as: :join_server)
+  defp join_form(attrs), do: attrs |> join_game_sever_changeset() |> join_form()
+
+  defp join_game_sever_changeset(attrs) do
+    types = %{player_name: :string, game_server_name: :string}
+    fields = Map.keys(types)
+
+    {%{}, types}
+    |> Changeset.cast(attrs, fields)
+    |> Changeset.validate_required(fields)
   end
 
   attr :country, Country, required: true

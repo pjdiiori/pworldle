@@ -18,18 +18,24 @@ defmodule Pworldle.GameServer.Player do
     end
   end
 
+  @spec create_host(String.t(), pid()) :: t()
   def create_host(name, pid) do
     %__MODULE__{pid: pid, name: name, role: :host}
   end
 
   defp validate_name(name, players) do
-    if name in Enum.map(players, &elem(&1, 1).name) do
+    if players |> MapSet.new(&elem(&1, 1).name) |> MapSet.member?(name) do
       {:error, :name_taken}
     else
       :ok
     end
   end
 
-  defp validate_pid(pid, players) when is_map_key(players, pid), do: {:error, :duplicate_pid}
-  defp validate_pid(_pid, _players), do: :ok
+  defp validate_pid(pid, players) do
+    if players |> MapSet.new(&elem(&1, 1).pid) |> MapSet.member?(pid) do
+      {:error, :duplicate_pid}
+    else
+      :ok
+    end
+  end
 end

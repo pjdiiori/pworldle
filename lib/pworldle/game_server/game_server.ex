@@ -53,7 +53,7 @@ defmodule Pworldle.GameServer do
   @doc """
   Adds a new player to the server.
   """
-  @spec join(GameServerName.t(), String.t()) :: {:ok, players()} | {:error, join_error()}
+  @spec join(GameServerName.t(), String.t()) :: {:ok, %{players: players(), rounds: integer()}} | {:error, join_error()}
   def join(server_name, player_name) do
     with {:ok, pid} <- get_server_pid(server_name) do
       GenServer.call(pid, {:join_server, player_name})
@@ -63,12 +63,18 @@ defmodule Pworldle.GameServer do
   @doc """
   Starts the game after a 3 second countdown.
   """
-  @spec start_game(game_server_pid :: pid(), player_pid :: pid()) :: :ok
-  def start_game(game_server_pid, player_pid), do: GenServer.cast(game_server_pid, {:start, player_pid})
+  @spec start_game(GameServerName.t(), player_pid :: pid()) :: :ok
+  def start_game(server_name, player_pid) do
+    server_name
+    |> get_server_pid!()
+    |> GenServer.cast({:start, player_pid})
+  end
 
-  @spec guess(pid(), Country.t(), integer()) :: {:ok, Guess.t()} | {:error, :already_answered}
-  def guess(game_server_pid, country, client_round) do
-    GenServer.call(game_server_pid, {:guess, country, client_round})
+  @spec guess(GameServerName.t(), Country.t(), integer()) :: {:ok, Guess.t()} | {:error, :already_answered}
+  def guess(server_name, country, client_round) do
+    server_name
+    |> get_server_pid!()
+    |> GenServer.call({:guess, country, client_round})
   end
 
   defp get_server_pid(server_name) do
@@ -96,7 +102,7 @@ defmodule Pworldle.GameServer do
       |> Map.new(fn {c, i} -> {i, c} end)
 
     host = Player.create_host(host_name, host_pid)
-    send(host_pid, {:host_info, %{game_server_name: server_name, player: host}})
+    send(host_pid, {:server_started, %{game_server_name: server_name, player: host}})
 
     {:ok, %__MODULE__{name: server_name, answers: answers, players: %{host_pid => host}}}
   end
@@ -108,12 +114,12 @@ defmodule Pworldle.GameServer do
       {:ok, player} ->
         game_server = Map.update!(game_server, :players, &Map.put(&1, player.pid, player))
 
-        PubSub.pub(game_server.name, "player_joined", %{players: game_server.players})
+        PubSub.pub(game_server.name, "player_joined", %{new_player: player, players: game_server.players})
 
-        {:reply, {:ok, player}, game_server}
+        {:reply, {:ok, %{players: game_server.players, rounds: map_size(game_server.answers)}}, game_server}
 
-      error_reason ->
-        {:reply, {:error, error_reason}, game_server}
+      error ->
+        {:reply, error, game_server}
     end
   end
 
