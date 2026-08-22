@@ -8,30 +8,31 @@ defmodule Pworldle.GameServer do
 
   alias __MODULE__.Player
   alias __MODULE__.PubSub
-  alias __MODULE__.Round
   alias Pworldle.Countries
   alias Pworldle.Country
   alias Pworldle.GameServerName
   alias Pworldle.Guess
   alias Pworldle.Guesses
 
-  defstruct [:name, answers: %{}, players: %{}, current_round: 0, round_winners: %{}]
+  @type join_error :: Player.error_reason() | :server_not_found | :game_already_started
+  @type start_error :: :not_host | :game_already_started
 
-  @type current_round :: integer()
+  defstruct [:name, :answer, :total_rounds, current_round: 0, players: %{}, winners: %{}]
+
+  @type round() :: integer()
   @type players :: %{pid() => Player.t()}
-  @type answers :: %{current_round() => Country.t()}
-  @type round_winners :: %{current_round() => Player.t()}
+  @type winners :: %{round() => Player.t()}
 
   @type t :: %__MODULE__{
           name: GameServerName.t(),
-          answers: answers(),
+          answer: Country.t(),
+          total_rounds: integer(),
+          current_round: integer(),
           players: players(),
-          current_round: current_round(),
-          round_winners: round_winners()
+          winners: winners()
         }
 
-  @type join_error :: Player.error_reason() | :server_not_found | :game_already_started
-  @type start_error :: :not_host | :game_already_started
+  @type internal_state :: {t(), answers :: [Country.t()]}
 
   # API
 
@@ -53,7 +54,7 @@ defmodule Pworldle.GameServer do
   @doc """
   Adds a new player to the server.
   """
-  @spec join(GameServerName.t(), String.t()) :: {:ok, %{players: players(), rounds: integer()}} | {:error, join_error()}
+  @spec join(GameServerName.t(), String.t()) :: {:ok, t()} | {:error, join_error()}
   def join(server_name, player_name) do
     with {:ok, pid} <- get_server_pid(server_name) do
       GenServer.call(pid, {:join_server, player_name})
@@ -94,54 +95,52 @@ defmodule Pworldle.GameServer do
   #######################
 
   @impl true
+  @spec init(map()) :: {:ok, internal_state()}
   def init(%{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name}) do
-    answers =
-      Countries.list_countries()
-      |> Enum.take_random(rounds)
-      |> Enum.with_index(1)
-      |> Map.new(fn {c, i} -> {i, c} end)
-
+    answers = Enum.take_random(Countries.list_countries(), rounds)
     host = Player.create_host(host_name, host_pid)
-    send(host_pid, {:server_started, %{game_server_name: server_name, player: host}})
+    game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
+    send(host_pid, {:server_started, game_server})
 
-    {:ok, %__MODULE__{name: server_name, answers: answers, players: %{host_pid => host}}}
+    {:ok, {game_server, answers}}
   end
 
   @impl true
-  def handle_call({:join_server, player_name}, {from, _}, %__MODULE__{} = game_server)
+  def handle_call({:join_server, player_name}, {from, _}, {%__MODULE__{} = game_server, answers})
       when game_server.current_round == 0 do
     case Player.create(player_name, from, game_server.players) do
       {:ok, player} ->
-        game_server = Map.update!(game_server, :players, &Map.put(&1, player.pid, player))
+        players = Map.put(game_server.players, player.pid, player)
+        game_server = %{game_server | players: players}
 
-        PubSub.pub(game_server.name, "player_joined", %{new_player: player, players: game_server.players})
+        PubSub.pub(game_server.name, "player_joined", game_server)
 
-        {:reply, {:ok, %{players: game_server.players, rounds: map_size(game_server.answers)}}, game_server}
+        {:reply, {:ok, game_server}, {game_server, answers}}
 
       error ->
-        {:reply, error, game_server}
+        {:reply, error, {game_server, answers}}
     end
   end
 
-  def handle_call({:join_server, _player_name}, _from, %__MODULE__{} = game_server),
-    do: {:reply, {:error, :game_already_started}, game_server}
+  def handle_call({:join_server, _player_name}, _from, state), do: {:reply, {:error, :game_already_started}, state}
 
   def handle_call(
         {:guess, %Country{} = country, client_round},
         {from, _},
-        %__MODULE__{current_round: current_round} = game_server
+        {%__MODULE__{current_round: current_round} = game_server, answers}
       )
       when client_round == current_round do
-    guess = Guesses.create_guess(country, game_server.answers[current_round])
+    guess = Guesses.create_guess(country, game_server.answer)
     player = game_server.players[from]
 
     if guess.correct? do
       game_server =
         game_server
-        |> Map.update!(:round_winners, &Map.put(&1, current_round, player))
+        |> Map.update!(:winners, &Map.put(&1, current_round, player))
         |> Map.update!(:current_round, &(&1 + 1))
+        |> Map.update!(:answer, &Enum.at(answers, &1.current_round))
 
-      PubSub.pub(game_server.name, "guess_correct", %{player: player, next_round: Round.new(game_server)})
+      PubSub.pub(game_server.name, "guess_correct", game_server)
 
       {:reply, {:ok, guess}, game_server}
     else
@@ -155,15 +154,14 @@ defmodule Pworldle.GameServer do
   end
 
   @impl true
-  def handle_cast({:start, player_pid}, %__MODULE__{} = game_server) when game_server.current_round == 0 do
+  def handle_cast({:start, player_pid}, {%__MODULE__{} = game_server, answers}) when game_server.current_round == 0 do
     if safe_get_in(game_server, [:players, player_pid, :role]) == :host do
-      game_server = %{game_server | current_round: 1}
-      first_round = Round.new(game_server)
+      game_server = %{game_server | current_round: 1, answer: Enum.at(answers, 1)}
 
       countdown(
         3,
         &PubSub.pub(game_server.name, "starting_in", %{starting_in: &1}),
-        fn -> PubSub.pub(game_server.name, "start", %{round: first_round}) end
+        fn -> PubSub.pub(game_server.name, "start", game_server) end
       )
 
       {:noreply, game_server}
