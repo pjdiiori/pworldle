@@ -1,7 +1,12 @@
 <.flash_result country={@country} guess={@guess} reveal={@reveal} />
 <.modal id="game-server-modal">
   <div class="flex flex-col gap-4 items-center font-mono">
-    <.game_server_modal_content game_server={@game_server} />
+    <.game_server_modal_content
+      game_server={@game_server}
+      loading={@game_server_loading}
+      start_form={@start_game_server_form}
+      join_form={@join_game_server_form}
+    />
   </div>
 </.modal>
 <div id="confetti-hook" phx-hook="Confetti"></div>
@@ -15,7 +20,7 @@
       class="size-8 bg-primary absolute top-1 z-10 group-hover:translate-y-0.5 transition-all"
     />
     <div class="group-hover:-translate-y-2 transition-all">
-      <.globeule size={5} animate={:on_hover} />
+      <.globeule animate={:on_hover} class="size-5" />
     </div>
   </div>
   <div class="max-w-2xl mx-auto">

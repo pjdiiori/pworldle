@@ -8,6 +8,7 @@ defmodule Pworldle.GameServer do
 
   alias __MODULE__.Player
   alias __MODULE__.PubSub
+  alias Ecto.Changeset
   alias Pworldle.Countries
   alias Pworldle.Country
   alias Pworldle.GameServerName
@@ -68,7 +69,7 @@ defmodule Pworldle.GameServer do
   def start_game(server_name, player_pid) do
     server_name
     |> get_server_pid!()
-    |> GenServer.cast({:start, player_pid})
+    |> GenServer.cast({:start_game, player_pid})
   end
 
   @spec guess(GameServerName.t(), Country.t(), integer()) :: {:ok, Guess.t()} | {:error, :already_answered}
@@ -76,6 +77,31 @@ defmodule Pworldle.GameServer do
     server_name
     |> get_server_pid!()
     |> GenServer.call({:guess, country, client_round})
+  end
+
+  def start_changeset(attrs) do
+    types = %{player_name: :string, rounds: :integer}
+
+    {%{rounds: 10}, types}
+    |> Changeset.cast(attrs, Map.keys(types))
+    |> Changeset.validate_required([:player_name])
+  end
+
+  def start_form(attrs_or_changeset \\ %{})
+  def start_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :start_server)
+  def start_form(attrs), do: attrs |> start_changeset() |> start_form()
+
+  def join_form(attrs_or_changeset \\ %{})
+  def join_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :join_server)
+  def join_form(attrs), do: attrs |> join_changeset() |> join_form()
+
+  def join_changeset(attrs) do
+    types = %{player_name: :string, game_server_name: :string}
+    fields = Map.keys(types)
+
+    {%{}, types}
+    |> Changeset.cast(attrs, fields)
+    |> Changeset.validate_required(fields)
   end
 
   defp get_server_pid(server_name) do
@@ -113,7 +139,7 @@ defmodule Pworldle.GameServer do
         players = Map.put(game_server.players, player.pid, player)
         game_server = %{game_server | players: players}
 
-        PubSub.pub(game_server.name, "player_joined", game_server)
+        PubSub.pub(game_server.name, "player_joined", %{new_player: player, game_server: game_server})
 
         {:reply, {:ok, game_server}, {game_server, answers}}
 
@@ -160,8 +186,8 @@ defmodule Pworldle.GameServer do
 
       countdown(
         3,
-        &PubSub.pub(game_server.name, "starting_in", %{starting_in: &1}),
-        fn -> PubSub.pub(game_server.name, "start", game_server) end
+        &PubSub.pub(game_server.name, "game_starting_in", %{starting_in: &1}),
+        fn -> PubSub.pub(game_server.name, "game_started", game_server) end
       )
 
       {:noreply, game_server}
