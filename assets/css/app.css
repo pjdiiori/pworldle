@@ -53,6 +53,8 @@
   }
 }
 
-.animate-globe-cycle {
-  animation: globe-cycle 1s steps(1) infinite;
+@layer utilities {
+  .animate-globe-cycle {
+    animation: globe-cycle 1s steps(1) infinite;
+  }
 }

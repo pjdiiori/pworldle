@@ -260,16 +260,33 @@ defmodule PworldleWeb.GuesserLive do
     |> Changeset.validate_required(fields)
   end
 
+  attr :size, :integer, default: 20
+  attr :animate, :atom, values: [true, false, :on_hover], default: false
+
+  defp globeule(assigns) do
+    assigns =
+      update(assigns, :animate, fn
+        :on_hover -> "group-hover:animate-globe-cycle"
+        true -> "animate-globe-cycle"
+        _ -> ""
+      end)
+
+    ~H"""
+    <div class="flex w-fit h-fit rounded-full bg-gradient-to-l from-sky-600 to-sky-300 group">
+      <.icon
+        name="hero-globe-americas-solid hero-globe-asia-australia-solid hero-globe-europe-africa-solid"
+        class={"size-#{@size} scale-[1.231] bg-gradient-to-r from-primary to-secondary #{@animate}"}
+      />
+    </div>
+    """
+  end
+
   attr :game_server, :map, required: true
   attr :total_countries, :integer, default: @total_countries
 
   defp game_server_modal_content(%{game_server: %{loading: true}} = assigns) do
     ~H"""
-    <span class="absolute size-16 top-16 rounded-full bg-gradient-to-l from-sky-600 to-sky-300" />
-    <.icon
-      name="hero-globe-americas-solid hero-globe-asia-australia-solid hero-globe-europe-africa-solid"
-      class="size-20 bg-gradient-to-r from-primary to-secondary animate-globe-cycle"
-    />
+    <.globeule size={20} animate />
     <p>setting up your server...</p>
     """
   end

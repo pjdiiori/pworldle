@@ -6,12 +6,17 @@
 </.modal>
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">
-  <div class="absolute left-10 top-10 flex flex-col">
+  <div
+    class="absolute left-10 top-10 flex flex-col items-center group cursor-pointer"
+    phx-click={show_modal("game-server-modal")}
+  >
     <.icon
-      name={if(@game_server.name, do: "hero-user-group-solid", else: "hero-user-group")}
-      class="size-8 cursor-pointer hover:scale-110"
-      phx-click={show_modal("game-server-modal")}
+      name="hero-trophy"
+      class="size-8 bg-primary absolute top-1 z-10 group-hover:translate-y-0.5 transition-all"
     />
+    <div class="group-hover:-translate-y-2 transition-all">
+      <.globeule size={5} animate={:on_hover} />
+    </div>
   </div>
   <div class="max-w-2xl mx-auto">
     <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
