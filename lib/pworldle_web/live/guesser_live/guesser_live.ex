@@ -335,6 +335,7 @@ defmodule PworldleWeb.GuesserLive do
 
   # TODO: add JS for copy to clipboard
   # TODO: add fancy styling with label on the border
+  # TODO: extract server code into component
   defp game_server_modal_content(%{game_server: %GameServer{}} = assigns) do
     ~H"""
     <p>Server joined successfully.</p>
@@ -343,8 +344,8 @@ defmodule PworldleWeb.GuesserLive do
       class="flex flex-col items-center gap-2"
     >
       <p>Share this code with your friends so they can join the server:</p>
-      <div class="border-2 border-secondary bg-sky-200 rounded-lg p-2 w-fit">
-        <p class="text-secondary text-3xl drop-shadow-md">{@game_server.name}</p>
+      <div class="border-2 border-primary/70 bg-sky-200 rounded-lg p-2 w-fit">
+        <p class="text-primary/70 text-3xl drop-shadow-md">{@game_server.name}</p>
       </div>
     </div>
     """
