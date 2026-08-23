@@ -21,16 +21,14 @@ defmodule Pworldle.GameServer do
   defstruct [:name, :answer, :total_rounds, current_round: 0, players: %{}, winners: %{}]
 
   @type round() :: integer()
-  @type players :: %{pid() => Player.t()}
-  @type winners :: %{round() => Player.t()}
 
   @type t :: %__MODULE__{
           name: GameServerName.t(),
           answer: Country.t(),
           total_rounds: integer(),
-          current_round: integer(),
-          players: players(),
-          winners: winners()
+          current_round: round(),
+          players: %{pid() => Player.t()},
+          winners: %{round() => Player.t()}
         }
 
   @type internal_state :: {t(), answers :: [Country.t()]}
@@ -104,6 +102,10 @@ defmodule Pworldle.GameServer do
     |> Changeset.validate_required(fields)
   end
 
+  @spec player_is_host?(t(), pid()) :: boolean()
+  def player_is_host?(%__MODULE__{} = game_server, pid), do: game_server.players[pid].role == :host
+  def player_is_host?(_game_server, _pid), do: false
+
   defp get_server_pid(server_name) do
     case Registry.lookup(Pworldle.GameServerRegistry, server_name) do
       [{pid, _}] -> {:ok, pid}
@@ -168,39 +170,45 @@ defmodule Pworldle.GameServer do
 
       PubSub.pub(game_server.name, "guess_correct", game_server)
 
-      {:reply, {:ok, guess}, game_server}
+      {:reply, {:ok, guess}, {game_server, answers}}
     else
-      {:reply, {:ok, guess}, game_server}
+      {:reply, {:ok, guess}, {game_server, answers}}
     end
   end
 
-  def handle_call({:guess, %Country{}, client_round}, _from, %__MODULE__{current_round: current_round} = game_server)
+  def handle_call(
+        {:guess, %Country{}, client_round},
+        _from,
+        {%__MODULE__{current_round: current_round}, _answers} = state
+      )
       when client_round < current_round do
-    {:reply, {:error, :already_answered}, game_server}
+    {:reply, {:error, :already_answered}, state}
   end
 
   @impl true
-  def handle_cast({:start, player_pid}, {%__MODULE__{} = game_server, answers}) when game_server.current_round == 0 do
-    if safe_get_in(game_server, [:players, player_pid, :role]) == :host do
+  def handle_cast({:start_game, player_pid}, {%__MODULE__{} = game_server, answers})
+      when game_server.current_round == 0 do
+    if player_is_host?(game_server, player_pid) do
       game_server = %{game_server | current_round: 1, answer: Enum.at(answers, 1)}
 
       countdown(
         3,
         &PubSub.pub(game_server.name, "game_starting_in", %{starting_in: &1}),
-        fn -> PubSub.pub(game_server.name, "game_started", game_server) end
+        fn -> PubSub.pub(game_server.name, "game_start", game_server) end
       )
 
-      {:noreply, game_server}
+      {:noreply, {game_server, answers}}
     else
       # in theory this shouldn't happen, but just in case let them know they did a bad thing
       send(player_pid, {:start_error, :not_host})
-      {:noreply, game_server}
+      {:noreply, {game_server, answers}}
     end
   end
 
-  def handle_cast({:start, player_pid}, %__MODULE__{} = game_server) when game_server.current_round != 0 do
+  def handle_cast({:start_game, player_pid}, {%__MODULE__{current_round: current_round}, _answers} = state)
+      when current_round != 0 do
     send(player_pid, {:start_error, :game_already_started})
-    {:noreply, game_server}
+    {:noreply, state}
   end
 
   defp generate_server_name do
