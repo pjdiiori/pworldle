@@ -6,14 +6,13 @@ defmodule PworldleWeb.GuesserLive do
 
   alias Ecto.Changeset
   alias Phoenix.HTML.Form
+  alias Phoenix.Socket.Broadcast
   alias Pworldle.Countries
   alias Pworldle.Country
   alias Pworldle.GameServer
   alias Pworldle.GameServer.PubSub
   alias Pworldle.Guess
   alias Pworldle.Guesses
-
-  @total_countries 245
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,9 +25,9 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:form, guess_form())
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])
-     |> assign(:new_game_server_form, GameServer.start_form())
+     |> assign(:start_game_server_form, GameServer.start_form())
      |> assign(:join_game_server_form, GameServer.join_form())
-     |> assign(:game_server, %GameServer{})
+     |> assign(:game_server, nil)
      # TODO: remove this and use assign_async for GameServer?
      |> assign(:game_server_loading, false)}
   end
@@ -159,6 +158,11 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, socket}
   end
 
+  def handle_event("start-game", _, socket) do
+    GameServer.start_game(socket.assigns.game_server.name, self())
+    {:noreply, assign(socket, :game_server_loading, true)}
+  end
+
   @impl true
   def handle_info({:server_started, %GameServer{} = game_server}, socket) do
     :timer.sleep(2000)
@@ -170,11 +174,22 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:game_server_loading, false)}
   end
 
-  def handle_info(%{event: "player_joined", payload: %{new_player: new_player, game_server: game_server}}, socket) do
+  def handle_info(
+        %Broadcast{event: "player_joined", payload: %{new_player: new_player, game_server: game_server}},
+        socket
+      ) do
     {:noreply,
      socket
      |> assign(:game_server, game_server)
      |> put_flash(:info, "#{new_player.name} just joined the server")}
+  end
+
+  def handle_info(%Broadcast{event: "game_starting_in", payload: %{starting_in: starting_in}}, socket) do
+    {:noreply, socket |> clear_flash() |> put_flash(:info, "Game starting in #{starting_in}!")}
+  end
+
+  def handle_info(%Broadcast{event: "game_start", payload: %GameServer{} = game_server}, socket) do
+    {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:info, "Go!")}
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
@@ -239,6 +254,30 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
+  attr :country, Country, required: true
+  attr :game_server, GameServer
+
+  defp country_image(%{game_server: %GameServer{current_round: 0}} = assigns) do
+    ~H"""
+    <div class="flex flex-col gap-4 items-center mb-8">
+      <.globeule class="size-60" animate />
+      <p class="font-mono text-sm">waiting for the host to start the game...</p>
+    </div>
+    """
+  end
+
+  defp country_image(%{game_server: %GameServer{answer: %Country{}}} = assigns) do
+    ~H"""
+    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@game_server.answer)} />
+    """
+  end
+
+  defp country_image(assigns) do
+    ~H"""
+    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+    """
+  end
+
   attr :animate, :atom, values: [true, false, :on_hover], default: false
   attr :class, :string, default: ""
 
@@ -260,11 +299,10 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  attr :game_server, GameServer, required: true
+  attr :game_server, GameServer
   attr :loading, :boolean, default: false
   attr :join_form, Form, required: true
   attr :start_form, Form, required: true
-  attr :total_countries, :integer, default: @total_countries
 
   defp game_server_modal_content(%{loading: true} = assigns) do
     ~H"""
@@ -273,10 +311,14 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  defp game_server_modal_content(assigns) when is_binary(assigns.game_server.name) do
+  # TODO: add JS for copy to clipboard
+  # TODO: add fancy styling with label on the border
+  defp game_server_modal_content(%{game_server: %GameServer{name: name}} = assigns) when is_binary(name) do
     ~H"""
     <p>Share this code with your friends so they can join the server:</p>
-    <p class="text-3xl border border-secondary bg-accent/20 rounded-lg p-2">{@game_server.name}</p>
+    <div class="border-2 border-secondary bg-sky-200 rounded-lg p-2">
+      <p class="text-secondary text-3xl drop-shadow-md">{@game_server.name}</p>
+    </div>
     """
   end
 
@@ -297,17 +339,6 @@ defmodule PworldleWeb.GuesserLive do
         <p>Join a game server to compete with friends! Who can guess each country the fastest?</p>
         <div class="flex gap-4 items-center">
           <.button
-            class="h-10 bg-secondary hover:bg-primary text-white"
-            phx-click={
-              JS.show(to: "#join-server-form")
-              |> JS.show(to: "#modal-back-button")
-              |> JS.hide(to: "#join-or-start")
-            }
-          >
-            Join a Server
-          </.button>
-          or
-          <.button
             class="h-10 bg-primary hover:bg-primary text-white"
             phx-click={
               JS.show(to: "#start-server-form")
@@ -316,6 +347,17 @@ defmodule PworldleWeb.GuesserLive do
             }
           >
             Start a Server
+          </.button>
+          or
+          <.button
+            class="h-10 bg-secondary hover:bg-primary text-white"
+            phx-click={
+              JS.show(to: "#join-server-form")
+              |> JS.show(to: "#modal-back-button")
+              |> JS.hide(to: "#join-or-start")
+            }
+          >
+            Join a Server
           </.button>
         </div>
       </div>
@@ -330,7 +372,7 @@ defmodule PworldleWeb.GuesserLive do
       <div class="flex flex-col gap-4 items-center">
         <p>Start up a new server, then share the server code with friends.</p>
         <div class="flex gap-4">
-          <.input field={@start_form[:player_name]} placeholder="your name" />
+          <.input field={@start_form[:player_name]} placeholder="your name" autocomplete="off" />
           <.input
             field={@start_form[:rounds]}
             label={"#{Form.input_value(@start_form, :rounds)} rounds"}
@@ -357,8 +399,9 @@ defmodule PworldleWeb.GuesserLive do
           <.input
             field={@join_form[:game_server_name]}
             placeholder="server name"
+            autocomplete="off"
           />
-          <.input field={@join_form[:player_name]} placeholder="your name" />
+          <.input field={@join_form[:player_name]} placeholder="your name" autocomplete="off" />
         </div>
         <.button class="h-10 bg-secondary hover:bg-primary text-white" type="submit">
           Join the Server

@@ -1,14 +1,4 @@
 <.flash_result country={@country} guess={@guess} reveal={@reveal} />
-<.modal id="game-server-modal">
-  <div class="flex flex-col gap-4 items-center font-mono">
-    <.game_server_modal_content
-      game_server={@game_server}
-      loading={@game_server_loading}
-      start_form={@start_game_server_form}
-      join_form={@join_game_server_form}
-    />
-  </div>
-</.modal>
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">
   <div
@@ -20,11 +10,21 @@
       class="size-8 bg-primary absolute top-1 z-10 group-hover:translate-y-0.5 transition-all"
     />
     <div class="group-hover:-translate-y-2 transition-all">
-      <.globeule animate={:on_hover} class="size-5" />
+      <.globeule animate={!!@game_server || :on_hover} class="size-5" />
     </div>
   </div>
+  <.modal id="game-server-modal">
+    <div class="flex flex-col gap-4 items-center font-mono">
+      <.game_server_modal_content
+        game_server={@game_server}
+        loading={@game_server_loading}
+        start_form={@start_game_server_form}
+        join_form={@join_game_server_form}
+      />
+    </div>
+  </.modal>
   <div class="max-w-2xl mx-auto">
-    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+    <.country_image country={@country} game_server={@game_server} />
     <div class="bg-white rounded-xl shadow-2xl border border-accent/20">
       <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
         <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
@@ -87,7 +87,7 @@
             {guess.distance.p.value} {guess.distance.p.units}
           </:col>
         </.table>
-        <div class="flex gap-4">
+        <div :if={!@game_server} class="flex gap-4">
           <.button
             phx-click="dismiss"
             class={
@@ -103,6 +103,25 @@
             disabled={@guess.correct? || @reveal}
           >
             I Give Up
+          </.button>
+        </div>
+        <div
+          :if={
+            GameServer.player_is_host?(@game_server, self()) && @game_server.current_round == 0
+          }
+          class="flex flex-col items-center gap-2"
+        >
+          <p class="font-mono text-sm">You are the host.</p>
+          <.button
+            class="flex-1 bg-accent hover:bg-danger text-white transition-colors duration-200"
+            disabled={@game_server_loading}
+            phx-click="start-game"
+          >
+            <%= if @game_server_loading do %>
+              <.icon name="hero-arrow-path" class="size-5 animate-spin" />
+            <% else %>
+              Start the game!
+            <% end %>
           </.button>
         </div>
       </div>
