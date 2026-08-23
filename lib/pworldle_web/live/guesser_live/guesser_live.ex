@@ -104,6 +104,7 @@ defmodule PworldleWeb.GuesserLive do
         PubSub.sub(game_server.name)
 
         socket
+        |> assign(:guesses, [])
         |> assign(:game_server, game_server)
         |> put_flash(:info, "Successfully joined the server")
       else
@@ -146,7 +147,9 @@ defmodule PworldleWeb.GuesserLive do
     socket =
       with {:ok, %{player_name: player_name, rounds: rounds}} <- Changeset.apply_action(changeset, :submit),
            {:ok, _game_server_pid} <- GameServer.new(self(), player_name, rounds) do
-        assign(socket, :game_server_loading, true)
+        socket
+        |> assign(:game_server_loading, true)
+        |> assign(:guesses, [])
       else
         {:error, %Changeset{} = changeset} ->
           assign(socket, :start_game_server_form, GameServer.start_form(changeset))
@@ -165,7 +168,7 @@ defmodule PworldleWeb.GuesserLive do
 
   @impl true
   def handle_info({:server_started, %GameServer{} = game_server}, socket) do
-    :timer.sleep(2000)
+    :timer.sleep(1500)
     PubSub.sub(game_server.name)
 
     {:noreply,
@@ -185,11 +188,19 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   def handle_info(%Broadcast{event: "game_starting_in", payload: %{starting_in: starting_in}}, socket) do
-    {:noreply, socket |> clear_flash() |> put_flash(:info, "Game starting in #{starting_in}!")}
+    {:noreply,
+     socket
+     |> clear_flash()
+     |> assign(:starting_in, starting_in)
+     |> assign(:game_server_loading, true)}
   end
 
   def handle_info(%Broadcast{event: "game_start", payload: %GameServer{} = game_server}, socket) do
-    {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:info, "Go!")}
+    {:noreply,
+     socket
+     |> clear_flash()
+     |> assign(:game_server, game_server)
+     |> assign(:game_server_loading, false)}
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
@@ -256,12 +267,23 @@ defmodule PworldleWeb.GuesserLive do
 
   attr :country, Country, required: true
   attr :game_server, GameServer
+  attr :loading, :boolean, default: false
+  attr :starting_in, :string
 
-  defp country_image(%{game_server: %GameServer{current_round: 0}} = assigns) do
+  defp country_image(%{game_server: %GameServer{current_round: 0}, loading: false} = assigns) do
     ~H"""
     <div class="flex flex-col gap-4 items-center mb-8">
       <.globeule class="size-60" animate />
       <p class="font-mono text-sm">waiting for the host to start the game...</p>
+    </div>
+    """
+  end
+
+  defp country_image(%{game_server: %GameServer{current_round: 0}, loading: true} = assigns) do
+    ~H"""
+    <div class="flex flex-col gap-4 items-center mb-8">
+      <p class="font-mono text-9xl text-primary animate-ping">{@starting_in}</p>
+      <p class="font-mono text-sm">Game is starting!</p>
     </div>
     """
   end
@@ -313,11 +335,17 @@ defmodule PworldleWeb.GuesserLive do
 
   # TODO: add JS for copy to clipboard
   # TODO: add fancy styling with label on the border
-  defp game_server_modal_content(%{game_server: %GameServer{name: name}} = assigns) when is_binary(name) do
+  defp game_server_modal_content(%{game_server: %GameServer{}} = assigns) do
     ~H"""
-    <p>Share this code with your friends so they can join the server:</p>
-    <div class="border-2 border-secondary bg-sky-200 rounded-lg p-2">
-      <p class="text-secondary text-3xl drop-shadow-md">{@game_server.name}</p>
+    <p>Server joined successfully.</p>
+    <div
+      :if={GameServer.player_is_host?(@game_server, self())}
+      class="flex flex-col items-center gap-2"
+    >
+      <p>Share this code with your friends so they can join the server:</p>
+      <div class="border-2 border-secondary bg-sky-200 rounded-lg p-2 w-fit">
+        <p class="text-secondary text-3xl drop-shadow-md">{@game_server.name}</p>
+      </div>
     </div>
     """
   end
