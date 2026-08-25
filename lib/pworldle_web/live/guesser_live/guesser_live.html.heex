@@ -1,4 +1,4 @@
-<.flash_result country={@country} guess={@guess} reveal={@reveal} />
+<.flash_result country={@country} guess={@guess} reveal={@reveal} game_server={@game_server} />
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">
   <div class="absolute left-10 top-10 flex flex-col gap-6">
@@ -61,6 +61,7 @@
                 dropdown_extra_class="max-h-64 overflow-scroll shadow-2xl"
                 available_option_class="cursor-pointer hover:bg-gray-400 rounded group"
                 allow_clear={true}
+                disabled={@game_server && @game_server.current_round == 0}
               >
                 <:option :let={option}>
                   <div class="flex gap-1 items-baseline">
@@ -120,7 +121,8 @@
         </div>
         <div
           :if={
-            GameServer.player_is_host?(@game_server, self()) && @game_server.current_round == 0
+            GameServer.player_is_host?(@game_server, self()) && @game_server.current_round == 0 &&
+              !@game_server_loading
           }
           class="flex flex-col items-center gap-2"
         >
@@ -130,11 +132,7 @@
             disabled={@game_server_loading}
             phx-click="start-game"
           >
-            <%= if @game_server_loading do %>
-              <.icon name="hero-arrow-path" class="size-5 animate-spin" />
-            <% else %>
-              Start the game!
-            <% end %>
+            Start the game!
           </.button>
         </div>
       </div>

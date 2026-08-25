@@ -10,6 +10,7 @@ defmodule PworldleWeb.GuesserLive do
   alias Pworldle.Countries
   alias Pworldle.Country
   alias Pworldle.GameServer
+  alias Pworldle.GameServer.Player
   alias Pworldle.GameServer.PubSub
   alias Pworldle.Guess
   alias Pworldle.Guesses
@@ -55,13 +56,29 @@ defmodule PworldleWeb.GuesserLive do
      |> push_event("focus-element", %{"id" => "guess-button"})}
   end
 
-  def handle_event("submit-guess", %{"guess" => %{"country" => ""}}, socket), do: {:noreply, socket}
+  # GameServer guess
+  def handle_event("submit-guess", %{"guess" => attrs}, %{assigns: %{game_server: %GameServer{} = game_server}} = socket) do
+    changeset = guess_changeset(attrs)
 
+    with {:ok, %{country: country}} <- Changeset.apply_action(changeset, :submit),
+         %Country{} = guessed_country <- find_guessed_country(country),
+         {:ok, %Guess{} = guess} <- GameServer.guess(game_server.name, guessed_country, game_server.current_round) do
+      {:noreply,
+       socket
+       |> assign(:form, guess_form(%{"country" => ""}))
+       |> assign(:guess, guess)
+       |> update(:guesses, &[guess | &1])
+       |> assign(:made_selection, false)
+       |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
+    end
+  end
+
+  # Regular guess
   def handle_event("submit-guess", %{"guess" => attrs}, socket) do
     %{guesses: guesses, country: country} = socket.assigns
     changeset = guess_changeset(attrs)
 
-    case Enum.find(Countries.list_countries(), &(normalize_string(&1.name) == normalize_string(attrs["country"]))) do
+    case find_guessed_country(attrs["country"]) do
       nil ->
         {:noreply, socket}
 
@@ -106,7 +123,6 @@ defmodule PworldleWeb.GuesserLive do
         socket
         |> assign(:guesses, [])
         |> assign(:game_server, game_server)
-        |> put_flash(:info, "Successfully joined the server")
       else
         {:error, %Changeset{} = changeset} ->
           assign(socket, :join_game_server_form, GameServer.join_form(changeset))
@@ -177,6 +193,7 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:game_server_loading, false)}
   end
 
+  # PubSub
   def handle_info(
         %Broadcast{event: "player_joined", payload: %{new_player: new_player, game_server: game_server}},
         socket
@@ -201,6 +218,22 @@ defmodule PworldleWeb.GuesserLive do
      |> clear_flash()
      |> assign(:game_server, game_server)
      |> assign(:game_server_loading, false)}
+  end
+
+  def handle_info(%Broadcast{event: "guess_correct", payload: %GameServer{} = game_server}, socket) do
+    previous_round = socket.assigns.game_server.current_round
+    %{winner: %Player{} = player, answer: %Country{} = answer} = game_server.results[previous_round]
+
+    {:noreply,
+     socket
+     |> dismiss()
+     |> assign(:game_server, game_server)
+     |> then(
+       &if(player.pid == self(),
+         do: &1,
+         else: put_flash(&1, :error, "#{player.name} got it! The answer was #{answer.name}")
+       )
+     )}
   end
 
   defp guess_form(attrs_or_changeset \\ %{})
@@ -231,6 +264,10 @@ defmodule PworldleWeb.GuesserLive do
     else
       "#{bearing.emoji}"
     end
+  end
+
+  defp find_guessed_country(guessed_country_name) do
+    Enum.find(Countries.list_countries(), &(normalize_string(&1.name) == normalize_string(guessed_country_name)))
   end
 
   defp search_countries(country_options, search_text) do
@@ -443,13 +480,24 @@ defmodule PworldleWeb.GuesserLive do
   attr :country, Country, required: true
   attr :guess, Guess, required: true
   attr :reveal, :boolean, required: true
+  attr :game_server, GameServer
 
   defp flash_result(assigns) do
     flash_state =
       case assigns do
-        %{guess: %{correct?: true}} -> [show?: true, kind: :info, title: "Correct"]
-        %{guess: %{correct?: false}, reveal: true} -> [show?: true, kind: :error, title: "Better Luck Next Time!"]
-        _ -> [show?: false]
+        %{game_server: %GameServer{} = game_server, guess: %{correct?: true}} ->
+          previous_round = game_server.current_round - 1
+          answer = game_server.results[previous_round].answer
+          [show?: true, kind: :info, title: "Correct", country: answer]
+
+        %{guess: %{correct?: true}} ->
+          [show?: true, kind: :info, title: "Correct"]
+
+        %{guess: %{correct?: false}, reveal: true} ->
+          [show?: true, kind: :error, title: "Better Luck Next Time!"]
+
+        _ ->
+          [show?: false]
       end
 
     assigns = assign(assigns, flash_state)
