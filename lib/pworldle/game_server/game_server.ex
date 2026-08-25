@@ -18,7 +18,7 @@ defmodule Pworldle.GameServer do
   @type join_error :: Player.error_reason() | :server_not_found | :game_already_started
   @type start_error :: :not_host | :game_already_started
 
-  defstruct [:name, :answer, :total_rounds, current_round: 0, players: %{}, winners: %{}]
+  defstruct [:name, :answer, :total_rounds, current_round: 0, players: %{}, results: %{}]
 
   @type round() :: integer()
 
@@ -28,7 +28,7 @@ defmodule Pworldle.GameServer do
           total_rounds: integer(),
           current_round: round(),
           players: %{pid() => Player.t()},
-          winners: %{round() => Player.t()}
+          results: %{round() => %{winner: Player.t(), answer: Country.t()}}
         }
 
   @type internal_state :: {t(), answers :: [Country.t()]}
@@ -160,13 +160,13 @@ defmodule Pworldle.GameServer do
       when client_round == current_round do
     guess = Guesses.create_guess(country, game_server.answer)
     player = game_server.players[from]
+    next_round = current_round + 1
 
     if guess.correct? do
       game_server =
         game_server
-        |> Map.update!(:winners, &Map.put(&1, current_round, player))
-        |> Map.update!(:current_round, &(&1 + 1))
-        |> Map.update!(:answer, &Enum.at(answers, &1.current_round))
+        |> Map.update!(:results, &Map.put(&1, current_round, %{winner: player, answer: game_server.answer}))
+        |> struct!(current_round: next_round, answer: Enum.at(answers, next_round))
 
       PubSub.pub(game_server.name, "guess_correct", game_server)
 
