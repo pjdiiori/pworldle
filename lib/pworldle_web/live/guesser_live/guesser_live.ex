@@ -14,7 +14,6 @@ defmodule PworldleWeb.GuesserLive do
   alias Pworldle.GameServer.PubSub
   alias Pworldle.Guess
   alias Pworldle.Guesses
-  alias Pworldle.Helpers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -29,20 +28,7 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:guesses, [])
      |> assign(:start_game_server_form, GameServer.start_form())
      |> assign(:join_game_server_form, GameServer.join_form())
-     |> assign(:game_server, %GameServer{
-       name: "123ABCD",
-       players: %{
-         1 => %Player{name: "Arlo", role: :participant, pid: 1, avatar_color: Helpers.random_hex_color()},
-         2 => %Player{name: "Mommy", role: :participant, pid: 2, avatar_color: Helpers.random_hex_color()},
-         self() => %Player{name: "Daddy", role: :host, pid: self(), avatar_color: Helpers.random_hex_color()},
-         4 => %Player{name: "Uncle Josh", role: :participant, pid: 4, avatar_color: Helpers.random_hex_color()}
-       },
-       answer: Countries.get_random(),
-       total_rounds: 5,
-       current_round: 1,
-       results: %{}
-     })
-     # TODO: remove this and use assign_async for GameServer?
+     |> assign(:game_server, nil)
      |> assign(:game_server_loading, false)}
   end
 
@@ -76,13 +62,22 @@ defmodule PworldleWeb.GuesserLive do
     with {:ok, %{country: country}} <- Changeset.apply_action(changeset, :submit),
          %Country{} = guessed_country <- find_guessed_country(country),
          {:ok, %Guess{} = guess} <- GameServer.guess(game_server.name, guessed_country, game_server.current_round) do
-      {:noreply,
-       socket
-       |> assign(:form, guess_form(%{"country" => ""}))
-       |> assign(:guess, guess)
-       |> update(:guesses, &[guess | &1])
-       |> assign(:made_selection, false)
-       |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
+      if guess in socket.assigns.guesses do
+        {:error, changeset} =
+          changeset
+          |> Changeset.add_error(:country, "already guessed!")
+          |> Changeset.apply_action(:guess)
+
+        {:noreply, assign(socket, :form, guess_form(changeset))}
+      else
+        {:noreply,
+         socket
+         |> assign(:form, guess_form(%{"country" => ""}))
+         |> assign(:guess, guess)
+         |> update(:guesses, &[guess | &1])
+         |> assign(:made_selection, false)
+         |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
+      end
     end
   end
 
@@ -237,16 +232,19 @@ defmodule PworldleWeb.GuesserLive do
     previous_round = socket.assigns.game_server.current_round
     %{winner: %Player{} = player, answer: %Country{} = answer} = game_server.results[previous_round]
 
+    {flash_kind, flash_msg} =
+      if player.pid == self() do
+        {:info, "You got it! The answer was #{answer.name}"}
+      else
+        {:error, "#{player.name} got it! The answer was #{answer.name}"}
+      end
+
     {:noreply,
      socket
      |> dismiss()
      |> assign(:game_server, game_server)
-     |> then(
-       &if(player.pid == self(),
-         do: &1,
-         else: put_flash(&1, :error, "#{player.name} got it! The answer was #{answer.name}")
-       )
-     )}
+     |> clear_flash()
+     |> put_flash(flash_kind, flash_msg)}
   end
 
   def handle_info(%Broadcast{event: "player_left", payload: %{player_left: player, game_server: game_server}}, socket) do
@@ -361,13 +359,13 @@ defmodule PworldleWeb.GuesserLive do
 
   defp country_image(%{game_server: %GameServer{answer: %Country{}}} = assigns) do
     ~H"""
-    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@game_server.answer)} />
+    <img class="w-64 mx-auto mb-8 country-image" src={image_path(@game_server.answer)} />
     """
   end
 
   defp country_image(assigns) do
     ~H"""
-    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+    <img class="w-64 mx-auto mb-8 country-image" src={image_path(@country)} />
     """
   end
 
@@ -594,14 +592,25 @@ defmodule PworldleWeb.GuesserLive do
       <ul class="p-1">
         <li
           :for={{_pid, player} <- @game_server.players}
-          class="flex items-center p-1"
+          class="flex items-center p-1 gap-1"
         >
           <span
             style={avatar_style(player.avatar_color)}
             class="flex gap-1 px-1 rounded-md items-center"
           >
-            <.icon name="hero-user" class="size-5" /> {player.name}
+            <.icon
+              name={if player.role == :host, do: "hero-user-circle", else: "hero-user"}
+              class="size-5"
+            />
+            {player.name}
           </span>
+          <div class="flex gap-1 overflow-y-scroll">
+            <img
+              :for={country <- get_player_wins(@game_server, player)}
+              class="w-6 country-thumbnail"
+              src={image_path(country)}
+            />
+          </div>
         </li>
       </ul>
     </div>
@@ -609,6 +618,12 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp scoreboard(assigns), do: ~H""
+
+  defp get_player_wins(game_server, %Player{pid: player_pid}) do
+    for {_round, %{winner: %Player{pid: ^player_pid}, answer: country}} <- game_server.results do
+      country
+    end
+  end
 
   defp avatar_style("#" <> hex_color = color) do
     # Convert hex to RGB
@@ -640,10 +655,8 @@ defmodule PworldleWeb.GuesserLive do
   defp flash_result(assigns) do
     flash_state =
       case assigns do
-        %{game_server: %GameServer{} = game_server, guess: %{correct?: true}} ->
-          previous_round = game_server.current_round - 1
-          answer = game_server.results[previous_round].answer
-          [show?: true, kind: :info, title: "Correct", country: answer]
+        %{game_server: %GameServer{}} ->
+          [show?: false]
 
         %{guess: %{correct?: true}} ->
           [show?: true, kind: :info, title: "Correct"]
@@ -681,4 +694,27 @@ defmodule PworldleWeb.GuesserLive do
     </.flash>
     """
   end
+
+  # def mock_game_server do
+  #   players = %{
+  #     1 => %Player{name: "Arlo", role: :participant, pid: 1, avatar_color: Helpers.random_hex_color()},
+  #     2 => %Player{name: "Mommy", role: :participant, pid: 2, avatar_color: Helpers.random_hex_color()},
+  #     self() => %Player{name: "Daddy", role: :host, pid: self(), avatar_color: Helpers.random_hex_color()},
+  #     4 => %Player{name: "Uncle Josh", role: :participant, pid: 4, avatar_color: Helpers.random_hex_color()}
+  #   }
+
+  #   %GameServer{
+  #     name: "123ABCD",
+  #     players: players,
+  #     answer: Countries.get_random(),
+  #     total_rounds: 5,
+  #     current_round: 5,
+  #     results: %{
+  #       1 => %{winner: players[1], answer: Countries.get_random()},
+  #       2 => %{winner: players[1], answer: Countries.get_random()},
+  #       3 => %{winner: players[2], answer: Countries.get_random()},
+  #       4 => %{winner: players[self()], answer: Countries.get_random()}
+  #     }
+  #   }
+  # end
 end
