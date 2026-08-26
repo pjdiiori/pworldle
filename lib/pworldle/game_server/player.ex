@@ -1,44 +1,57 @@
 defmodule Pworldle.GameServer.Player do
   @moduledoc """
-  A struct representing a player in a game server.
+  A schema representing a player in a game server.
   """
 
-  # convert this to an ecto schema
-  alias Pworldle.GameServer
+  use Ecto.Schema
+
+  import Ecto.Changeset
+
   alias Pworldle.Helpers
 
-  defstruct [:name, :role, :pid, :avatar_color]
-  @type role :: :host | :participant
-  @type t :: %__MODULE__{pid: pid(), name: String.t(), role: role(), avatar_color: String.t()}
+  @type t :: %__MODULE__{}
 
-  @type error_reason :: :name_taken | :duplicate_pid
-
-  @spec create(String.t(), pid(), GameServer.players()) :: {:ok, t()} | {:error, error_reason()}
-  def create(name, pid, players) do
-    with :ok <- validate_name(name, players),
-         :ok <- validate_pid(pid, players) do
-      {:ok, %__MODULE__{pid: pid, name: name, role: :participant, avatar_color: Helpers.random_hex_color()}}
-    end
+  @primary_key false
+  embedded_schema do
+    field(:pid, :string)
+    field(:name, :string)
+    field(:role, Ecto.Enum, values: [:host, :participant])
+    field(:avatar_color, :string)
   end
 
-  @spec create_host(String.t(), pid()) :: t()
-  def create_host(name, pid) do
-    %__MODULE__{pid: pid, name: name, role: :host, avatar_color: Helpers.random_hex_color()}
+  @spec create(map(), %{term() => t()}) :: {:ok, t()} | {:error, Ecto.Changeset.t()}
+  def create(attrs, players) do
+    attrs
+    |> changeset(players)
+    |> apply_action(:create)
   end
 
-  defp validate_name(name, players) do
-    if players |> MapSet.new(&elem(&1, 1).name) |> MapSet.member?(name) do
-      {:error, :name_taken}
-    else
-      :ok
-    end
+  @spec create_host(map()) :: {:ok, t()} | {:error, Ecto.Changeset.t()}
+  def create_host(attrs) do
+    attrs
+    |> host_changeset()
+    |> apply_action(:create)
   end
 
-  defp validate_pid(pid, players) do
-    if players |> MapSet.new(&elem(&1, 1).pid) |> MapSet.member?(pid) do
-      {:error, :duplicate_pid}
-    else
-      :ok
-    end
+  @spec changeset(map(), %{term() => t()}) :: Ecto.Changeset.t()
+  defp changeset(attrs, players) do
+    %__MODULE__{}
+    |> cast(attrs, [:pid, :name, :role])
+    |> put_change(:avatar_color, Helpers.random_hex_color())
+    |> put_change(:role, :participant)
+    |> validate_required([:pid, :name, :role, :avatar_color])
+    |> validate_length(:name, max: 24)
+    |> validate_exclusion(:name, Enum.map(players, & &1.name), message: "name taken")
+    |> validate_exclusion(:pid, Enum.map(players, & &1.pid), message: "duplicate pid")
+  end
+
+  @spec host_changeset(map()) :: Ecto.Changeset.t()
+  defp host_changeset(attrs) do
+    %__MODULE__{}
+    |> cast(attrs, [:pid, :name])
+    |> put_change(:avatar_color, Helpers.random_hex_color())
+    |> put_change(:role, :host)
+    |> validate_required([:pid, :name, :role, :avatar_color])
+    |> validate_length(:name, max: 24)
   end
 end
