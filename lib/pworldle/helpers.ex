@@ -2,14 +2,6 @@ defmodule Pworldle.Helpers do
   @moduledoc false
 
   @doc """
-  The same as get_in/2, except wraps all fields in Access.key/1 to be nil safe for maps or structs.
-  """
-  @spec safe_get_in(map() | struct(), [term()]) :: term() | nil
-  def safe_get_in(map_or_struct, fields) do
-    get_in(map_or_struct, Enum.map(fields, &apply(Access, :key, &1)))
-  end
-
-  @doc """
   Call the `on_tick/1` function every second, counting down from `starting_second`, until calling the `on_zero/0`
   function when the countdown hits zero.
 
@@ -30,5 +22,25 @@ defmodule Pworldle.Helpers do
     end)
     |> Stream.take(starting_second + 2)
     |> Stream.run()
+  end
+
+  @doc """
+  Generates a random hex color.
+
+  ## Options
+
+  * `not` - The color to avoid generating
+  """
+  @spec random_hex_color(opts :: Keyword.t()) :: String.t()
+  def random_hex_color(opts \\ []) do
+    old_color = opts[:not]
+
+    new_color =
+      for _rgb <- [:r, :g, :b], reduce: "#" do
+        acc ->
+          acc <> (0..255 |> Enum.random() |> Integer.to_string(16) |> String.pad_leading(2, "0"))
+      end
+
+    if new_color == old_color, do: random_hex_color(opts), else: new_color
   end
 end

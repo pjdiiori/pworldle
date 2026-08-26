@@ -2,11 +2,14 @@ defmodule Pworldle.GameServer.Player do
   @moduledoc """
   A struct representing a player in a game server.
   """
-  alias Pworldle.GameServer
 
-  defstruct [:name, :role, :pid]
+  # convert this to an ecto schema
+  alias Pworldle.GameServer
+  alias Pworldle.Helpers
+
+  defstruct [:name, :role, :pid, :avatar_color]
   @type role :: :host | :participant
-  @type t :: %__MODULE__{name: String.t(), role: role(), pid: pid()}
+  @type t :: %__MODULE__{pid: pid(), name: String.t(), role: role(), avatar_color: String.t()}
 
   @type error_reason :: :name_taken | :duplicate_pid
 
@@ -14,13 +17,13 @@ defmodule Pworldle.GameServer.Player do
   def create(name, pid, players) do
     with :ok <- validate_name(name, players),
          :ok <- validate_pid(pid, players) do
-      {:ok, %__MODULE__{pid: pid, name: name, role: :participant}}
+      {:ok, %__MODULE__{pid: pid, name: name, role: :participant, avatar_color: Helpers.random_hex_color()}}
     end
   end
 
   @spec create_host(String.t(), pid()) :: t()
   def create_host(name, pid) do
-    %__MODULE__{pid: pid, name: name, role: :host}
+    %__MODULE__{pid: pid, name: name, role: :host, avatar_color: Helpers.random_hex_color()}
   end
 
   defp validate_name(name, players) do
