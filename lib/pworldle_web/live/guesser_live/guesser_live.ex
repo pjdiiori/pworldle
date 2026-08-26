@@ -358,6 +358,58 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
+  # TODO: add JS for copy to clipboard
+  attr :id, :string, required: true
+  attr :game_server, GameServer
+  attr :size, :atom, values: [:sm, :lg], default: :lg
+
+  defp game_server_name(%{game_server: %GameServer{}} = assigns) do
+    assigns =
+      assign(
+        assigns,
+        case assigns.size do
+          :sm ->
+            [
+              container_class: "p-1 pt-0",
+              label_class: "scale-90 tracking tighter",
+              name_class: "text-md",
+              icon_size: "size-5"
+            ]
+
+          :lg ->
+            [container_class: "p-2 pt-0.5", label_class: "px-1", name_class: "text-3xl", icon_size: "size-6"]
+        end
+      )
+
+    ~H"""
+    <fieldset class={"#{@container_class} border-2 border-primary/70 bg-sky-200 rounded-lg font-mono"}>
+      <legend class={"#{@label_class} italic text-primary/70 text-xs"}>Game Server</legend>
+      <div class="relative group">
+        <p
+          id={@id}
+          class={"#{@name_class} flex gap-1 items-center text-primary/70 tracking-widest game-server-name cursor-pointer"}
+          phx-hook="CopyToClipboard"
+        >
+          {@game_server.name}
+          <.icon
+            id={"#{@id}-clipboard-icon"}
+            name="hero-clipboard-document-list"
+            class={"#{@icon_size} hidden group-hover:flex"}
+          />
+        </p>
+        <span
+          id={"#{@id}-copied-message"}
+          class="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 scale-90 whitespace-nowrap rounded bg-primary px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-200 ease-out"
+        >
+          Copied
+        </span>
+      </div>
+    </fieldset>
+    """
+  end
+
+  defp game_server_name(assigns), do: ~H""
+
   attr :game_server, GameServer
   attr :loading, :boolean, default: false
   attr :join_form, Form, required: true
@@ -370,20 +422,14 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  # TODO: add JS for copy to clipboard
-  # TODO: add fancy styling with label on the border
-  # TODO: extract server code into component
   defp game_server_modal_content(%{game_server: %GameServer{}} = assigns) do
+    assigns = assign(assigns, :is_host?, GameServer.player_is_host?(assigns.game_server, self()))
+
     ~H"""
-    <p>Server joined successfully.</p>
-    <div
-      :if={GameServer.player_is_host?(@game_server, self())}
-      class="flex flex-col items-center gap-2"
-    >
+    <p>Server {if @is_host?, do: "created", else: "joined"} successfully.</p>
+    <div :if={@is_host?} class="flex flex-col items-center gap-2">
       <p>Share this code with your friends so they can join the server:</p>
-      <div class="border-2 border-primary/70 bg-sky-200 rounded-lg p-2 w-fit">
-        <p class="text-primary/70 text-3xl drop-shadow-md">{@game_server.name}</p>
-      </div>
+      <.game_server_name id="mini-game-server-name" game_server={@game_server} />
     </div>
     """
   end
@@ -410,6 +456,7 @@ defmodule PworldleWeb.GuesserLive do
               JS.show(to: "#start-server-form")
               |> JS.show(to: "#modal-back-button")
               |> JS.hide(to: "#join-or-start")
+              |> JS.focus(to: "#start_server_player_name")
             }
           >
             Start a Server
@@ -421,6 +468,7 @@ defmodule PworldleWeb.GuesserLive do
               JS.show(to: "#join-server-form")
               |> JS.show(to: "#modal-back-button")
               |> JS.hide(to: "#join-or-start")
+              |> JS.focus(to: "#join_server_game_server_name")
             }
           >
             Join a Server
