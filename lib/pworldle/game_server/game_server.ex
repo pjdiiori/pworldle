@@ -61,6 +61,16 @@ defmodule Pworldle.GameServer do
   end
 
   @doc """
+  Leave the game
+  """
+  @spec leave(GameServerName.t(), pid()) :: :ok
+  def leave(server_name, player_pid) do
+    server_name
+    |> get_server_pid!()
+    |> GenServer.cast({:leave_server, player_pid})
+  end
+
+  @doc """
   Starts the game after a 3 second countdown.
   """
   @spec start_game(GameServerName.t(), player_pid :: pid()) :: :ok
@@ -209,6 +219,14 @@ defmodule Pworldle.GameServer do
       when current_round != 0 do
     send(player_pid, {:start_error, :game_already_started})
     {:noreply, state}
+  end
+
+  def handle_cast({:leave_server, player_pid}, {%__MODULE__{} = game_server, answers}) do
+    player = game_server.players[player_pid]
+    game_server = Map.update!(game_server, :players, &Map.delete(&1, player_pid))
+    PubSub.pub(game_server.name, "player_left", %{player_left: player, game_server: game_server})
+
+    {:noreply, {game_server, answers}}
   end
 
   defp generate_server_name do

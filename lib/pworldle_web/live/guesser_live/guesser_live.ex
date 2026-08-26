@@ -236,6 +236,27 @@ defmodule PworldleWeb.GuesserLive do
      )}
   end
 
+  def handle_info(%Broadcast{event: "player_left", payload: %{player_left: player, game_server: game_server}}, socket) do
+    {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:error, "#{player.name} left")}
+  end
+
+  def handle_info(%Broadcast{event: "host_left"}, socket) do
+    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:error, "The host left. Game Over!")}
+  end
+
+  @impl true
+  def terminate(_reason, %{assigns: %{game_server: %GameServer{} = game_server}}) do
+    if GameServer.player_is_host?(game_server, self()) do
+      PubSub.pub(game_server.name, "host_left", %{})
+    else
+      GameServer.leave(game_server.name, self())
+    end
+
+    :ok
+  end
+
+  def terminate(_reason, _socket), do: :ok
+
   defp guess_form(attrs_or_changeset \\ %{})
   defp guess_form(%Changeset{} = changeset), do: to_form(changeset, as: :guess)
   defp guess_form(attrs), do: attrs |> guess_changeset() |> guess_form()
@@ -354,6 +375,26 @@ defmodule PworldleWeb.GuesserLive do
         name="hero-globe-americas-solid hero-globe-asia-australia-solid hero-globe-europe-africa-solid"
         class={"scale-[1.231] bg-gradient-to-r from-primary to-secondary #{@animate} #{@class}"}
       />
+    </div>
+    """
+  end
+
+  attr :game_server, GameServer
+  attr :rest, :global
+
+  defp globeule_trophy(assigns) do
+    ~H"""
+    <div
+      class="relative flex flex-col items-center group cursor-pointer"
+      {@rest}
+    >
+      <.icon
+        name="hero-trophy"
+        class="size-8 bg-primary z-10 group-hover:translate-y-0.5 transition-all"
+      />
+      <div class="absolute -top-1 group-hover:-translate-y-2 transition-all">
+        <.globeule animate={!!@game_server || :on_hover} class="size-5" />
+      </div>
     </div>
     """
   end
@@ -524,6 +565,27 @@ defmodule PworldleWeb.GuesserLive do
     </.simple_form>
     """
   end
+
+  attr :game_server, GameServer
+
+  defp scoreboard(%{game_server: %GameServer{}} = assigns) do
+    ~H"""
+    <div class="font-mono bg-gray-400/90 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500">
+      <p class="p-1">Round {@game_server.current_round}</p>
+      <ul class="p-1">
+        <li
+          :for={{_pid, player} <- @game_server.players}
+          class="flex items-center gap-1"
+          style={"color: #{player.avatar_color}"}
+        >
+          <.icon name="hero-user" class="size-5" /> {player.name}
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  defp scoreboard(assigns), do: ~H""
 
   attr :country, Country, required: true
   attr :guess, Guess, required: true
