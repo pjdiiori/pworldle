@@ -14,6 +14,7 @@ defmodule PworldleWeb.GuesserLive do
   alias Pworldle.GameServer.PubSub
   alias Pworldle.Guess
   alias Pworldle.Guesses
+  alias Pworldle.Helpers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -28,7 +29,19 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:guesses, [])
      |> assign(:start_game_server_form, GameServer.start_form())
      |> assign(:join_game_server_form, GameServer.join_form())
-     |> assign(:game_server, nil)
+     |> assign(:game_server, %GameServer{
+       name: "123ABCD",
+       players: %{
+         1 => %Player{name: "Arlo", role: :participant, pid: 1, avatar_color: Helpers.random_hex_color()},
+         2 => %Player{name: "Mommy", role: :participant, pid: 2, avatar_color: Helpers.random_hex_color()},
+         self() => %Player{name: "Daddy", role: :host, pid: self(), avatar_color: Helpers.random_hex_color()},
+         4 => %Player{name: "Uncle Josh", role: :participant, pid: 4, avatar_color: Helpers.random_hex_color()}
+       },
+       answer: Countries.get_random(),
+       total_rounds: 5,
+       current_round: 1,
+       results: %{}
+     })
      # TODO: remove this and use assign_async for GameServer?
      |> assign(:game_server_loading, false)}
   end
@@ -571,14 +584,24 @@ defmodule PworldleWeb.GuesserLive do
   defp scoreboard(%{game_server: %GameServer{}} = assigns) do
     ~H"""
     <div class="font-mono bg-gray-400/90 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500">
-      <p class="p-1">Round {@game_server.current_round}</p>
+      <div class="flex justify-between items-center">
+        <span class="p-1">Round {@game_server.current_round}</span>
+        <span class="text-xs flex flex-col items-center border-l border-gray-500 p-1">
+          <p>{@game_server.total_rounds}</p>
+          <p>Rounds</p>
+        </span>
+      </div>
       <ul class="p-1">
         <li
           :for={{_pid, player} <- @game_server.players}
-          class="flex items-center gap-1"
-          style={"color: #{player.avatar_color}"}
+          class="flex items-center p-1"
         >
-          <.icon name="hero-user" class="size-5" /> {player.name}
+          <span
+            style={avatar_style(player.avatar_color)}
+            class="flex gap-1 px-1 rounded-md items-center"
+          >
+            <.icon name="hero-user" class="size-5" /> {player.name}
+          </span>
         </li>
       </ul>
     </div>
@@ -586,6 +609,28 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp scoreboard(assigns), do: ~H""
+
+  defp avatar_style("#" <> hex_color = color) do
+    # Convert hex to RGB
+    {r, _} = hex_color |> String.slice(0, 2) |> Integer.parse(16)
+    {g, _} = hex_color |> String.slice(2, 2) |> Integer.parse(16)
+    {b, _} = hex_color |> String.slice(4, 2) |> Integer.parse(16)
+
+    # Calculate relative luminance using the formula from WCAG
+    # https://www.w3.org/WAI/GL/wiki/Relative_luminance
+    color_luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+
+    contrast_factor = if color_luminance > 0.5, do: -100, else: 100
+
+    """
+    color: rgb(#{contrast(r, g, b, contrast_factor)});
+    background-color: #{color};
+    """
+  end
+
+  defp contrast(r, g, b, factor) do
+    "#{r + factor} #{g + factor} #{b + factor}"
+  end
 
   attr :country, Country, required: true
   attr :guess, Guess, required: true
