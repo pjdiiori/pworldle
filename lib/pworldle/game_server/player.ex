@@ -53,7 +53,7 @@ defmodule Pworldle.GameServer.Player do
     |> put_change(:avatar_color, Helpers.random_hex_color())
     |> put_change(:role, :host)
     |> validate_required([:pid, :name, :role, :avatar_color])
-    |> validate_length(:name, max: 24)
+    |> validate_length(:name, max: 24, message: "Too long. Max 24 characters")
     |> validate_change(:pid, &if(is_pid(&2), do: [], else: [{&1, "must be a pid"}]))
   end
 end

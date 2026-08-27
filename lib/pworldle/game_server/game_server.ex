@@ -15,7 +15,7 @@ defmodule Pworldle.GameServer do
   alias Pworldle.Guess
   alias Pworldle.Guesses
 
-  @type join_error :: Player.error_reason() | :server_not_found | :game_already_started
+  @type join_error :: %{field: atom(), message: String.t()}
   @type start_error :: :not_host | :game_already_started
 
   defstruct [:name, :answer, :total_rounds, current_round: 0, players: %{}, results: %{}]
@@ -111,13 +111,17 @@ defmodule Pworldle.GameServer do
   @impl true
   @spec init(map()) :: {:ok, internal_state()}
   def init(%{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name}) do
-    answers = Enum.take_random(Countries.list_countries(), rounds)
-    # send back an error if there is one
-    {:ok, host} = Player.create_host(%{pid: host_pid, name: host_name})
-    game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
-    send(host_pid, {:server_started, game_server})
+    case Player.create_host(%{pid: host_pid, name: host_name}) do
+      {:ok, host} ->
+        answers = Enum.take_random(Countries.list_countries(), rounds)
+        game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
+        send(host_pid, {:server_started, game_server})
 
-    {:ok, {game_server, answers}}
+        {:ok, {game_server, answers}}
+
+      {:error, changeset} ->
+        {:error, handle_changeset_errors(changeset)}
+    end
   end
 
   @impl true
@@ -132,14 +136,7 @@ defmodule Pworldle.GameServer do
         {:reply, {:ok, game_server}, {game_server, answers}}
 
       {:error, %Changeset{} = changeset} ->
-        case Changeset.traverse_errors(changeset, &elem(&1, 0)) do
-          %{name: [message]} ->
-            # this pattern sucks
-            {:reply, {:error, %{field: :player_name, message: message}}, {game_server, answers}}
-
-          _ ->
-            {:reply, :error, {game_server, answers}}
-        end
+        {:reply, handle_changeset_errors(changeset), {game_server, answers}}
     end
   end
 
@@ -219,6 +216,14 @@ defmodule Pworldle.GameServer do
     case Registry.lookup(Pworldle.GameServerRegistry, name) do
       [] -> {:ok, name}
       [{_pid, _}] -> generate_server_name()
+    end
+  end
+
+  # this pattern sucks
+  defp handle_changeset_errors(changeset) do
+    case Changeset.traverse_errors(changeset, &elem(&1, 0)) do
+      %{name: [message]} -> %{field: :player_name, message: message}
+      _ -> :error
     end
   end
 end

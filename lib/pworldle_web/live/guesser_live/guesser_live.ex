@@ -168,6 +168,14 @@ defmodule PworldleWeb.GuesserLive do
         {:error, %Changeset{} = changeset} ->
           assign(socket, :start_game_server_form, start_form(changeset))
 
+        {:error, %{field: field, message: message}} ->
+          {:error, changeset} =
+            changeset
+            |> Changeset.add_error(field, message)
+            |> Changeset.apply_action(:validate)
+
+          assign(socket, :start_game_server_form, start_form(changeset))
+
         _error ->
           put_flash(socket, :error, "Uh oh, an error occurred starting the server.")
       end
