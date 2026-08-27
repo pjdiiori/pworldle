@@ -26,8 +26,8 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:form, guess_form())
      |> assign(:guess, %Guess{})
      |> assign(:guesses, [])
-     |> assign(:start_game_server_form, GameServer.start_form())
-     |> assign(:join_game_server_form, GameServer.join_form())
+     |> assign(:start_game_server_form, start_form())
+     |> assign(:join_game_server_form, join_form())
      |> assign(:game_server, nil)
      |> assign(:game_server_loading, false)}
   end
@@ -117,11 +117,11 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   def handle_event("change-game-server-settings", %{"join_server" => attrs}, socket) do
-    {:noreply, assign(socket, :join_game_server_form, GameServer.join_form(attrs))}
+    {:noreply, assign(socket, :join_game_server_form, join_form(attrs))}
   end
 
   def handle_event("join-game-server", %{"join_server" => attrs}, socket) do
-    changeset = GameServer.join_changeset(attrs)
+    changeset = join_changeset(attrs)
 
     socket =
       with {:ok, %{player_name: player_name, game_server_name: server_name}} <- Changeset.apply_action(changeset, :submit),
@@ -133,40 +133,30 @@ defmodule PworldleWeb.GuesserLive do
         |> assign(:game_server, game_server)
       else
         {:error, %Changeset{} = changeset} ->
-          assign(socket, :join_game_server_form, GameServer.join_form(changeset))
+          assign(socket, :join_game_server_form, join_form(changeset))
 
-        {:error, :name_taken} ->
+        # this pattern sucks
+        {:error, %{field: field, message: message}} ->
           {:error, changeset} =
             changeset
-            |> Changeset.add_error(:player_name, "name already taken")
+            |> Changeset.add_error(field, message)
             |> Changeset.apply_action(:validate)
 
-          assign(socket, :join_game_server_form, GameServer.join_form(changeset))
-
-        {:error, :server_not_found} ->
-          {:error, changeset} =
-            changeset
-            |> Changeset.add_error(:game_server_name, "game server not found")
-            |> Changeset.apply_action(:validate)
-
-          assign(socket, :join_game_server_form, GameServer.join_form(changeset))
-
-        {:error, :game_already_started} ->
-          put_flash(socket, :error, "Too slow! That game already started.")
+          assign(socket, :join_game_server_form, join_form(changeset))
 
         _error ->
-          put_flash(socket, :error, "Oops, something went wrong!")
+          put_flash(socket, :error, "Something went wrong!")
       end
 
     {:noreply, socket}
   end
 
   def handle_event("change-game-server-settings", %{"start_server" => attrs}, socket) do
-    {:noreply, assign(socket, :start_game_server_form, GameServer.start_form(attrs))}
+    {:noreply, assign(socket, :start_game_server_form, start_form(attrs))}
   end
 
   def handle_event("start-game-server", %{"start_server" => attrs}, socket) do
-    changeset = GameServer.start_changeset(attrs)
+    changeset = start_changeset(attrs)
 
     socket =
       with {:ok, %{player_name: player_name, rounds: rounds}} <- Changeset.apply_action(changeset, :submit),
@@ -176,7 +166,7 @@ defmodule PworldleWeb.GuesserLive do
         |> assign(:guesses, [])
       else
         {:error, %Changeset{} = changeset} ->
-          assign(socket, :start_game_server_form, GameServer.start_form(changeset))
+          assign(socket, :start_game_server_form, start_form(changeset))
 
         _error ->
           put_flash(socket, :error, "Uh oh, an error occurred starting the server.")
@@ -272,8 +262,33 @@ defmodule PworldleWeb.GuesserLive do
   defp guess_form(%Changeset{} = changeset), do: to_form(changeset, as: :guess)
   defp guess_form(attrs), do: attrs |> guess_changeset() |> guess_form()
 
+  defp start_form(attrs_or_changeset \\ %{})
+  defp start_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :start_server)
+  defp start_form(attrs), do: attrs |> start_changeset() |> start_form()
+
+  defp join_form(attrs_or_changeset \\ %{})
+  defp join_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :join_server)
+  defp join_form(attrs), do: attrs |> join_changeset() |> join_form()
+
   defp guess_changeset(attrs) do
     Changeset.cast({%{}, %{country: :string}}, attrs, [:country])
+  end
+
+  defp start_changeset(attrs) do
+    types = %{player_name: :string, rounds: :integer}
+
+    {%{rounds: 10}, types}
+    |> Changeset.cast(attrs, Map.keys(types))
+    |> Changeset.validate_required([:player_name])
+  end
+
+  defp join_changeset(attrs) do
+    types = %{player_name: :string, game_server_name: :string}
+    fields = Map.keys(types)
+
+    {%{}, types}
+    |> Changeset.cast(attrs, fields)
+    |> Changeset.validate_required(fields)
   end
 
   defp dismiss(socket) do

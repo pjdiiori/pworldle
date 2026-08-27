@@ -55,8 +55,9 @@ defmodule Pworldle.GameServer do
   """
   @spec join(GameServerName.t(), String.t()) :: {:ok, t()} | {:error, join_error()}
   def join(server_name, player_name) do
-    with {:ok, pid} <- get_server_pid(server_name) do
-      GenServer.call(pid, {:join_server, player_name})
+    case get_server_pid(server_name) do
+      {:ok, pid} -> GenServer.call(pid, {:join_server, player_name})
+      {:error, :server_not_found} -> {:error, %{field: :game_server_name, message: "game server not found"}}
     end
   end
 
@@ -87,31 +88,6 @@ defmodule Pworldle.GameServer do
     |> GenServer.call({:guess, country, client_round})
   end
 
-  def start_changeset(attrs) do
-    types = %{player_name: :string, rounds: :integer}
-
-    {%{rounds: 10}, types}
-    |> Changeset.cast(attrs, Map.keys(types))
-    |> Changeset.validate_required([:player_name])
-  end
-
-  def start_form(attrs_or_changeset \\ %{})
-  def start_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :start_server)
-  def start_form(attrs), do: attrs |> start_changeset() |> start_form()
-
-  def join_form(attrs_or_changeset \\ %{})
-  def join_form(%Changeset{} = changeset), do: Phoenix.Component.to_form(changeset, as: :join_server)
-  def join_form(attrs), do: attrs |> join_changeset() |> join_form()
-
-  def join_changeset(attrs) do
-    types = %{player_name: :string, game_server_name: :string}
-    fields = Map.keys(types)
-
-    {%{}, types}
-    |> Changeset.cast(attrs, fields)
-    |> Changeset.validate_required(fields)
-  end
-
   @spec player_is_host?(t(), pid()) :: boolean()
   def player_is_host?(%__MODULE__{} = game_server, pid), do: game_server.players[pid].role == :host
   def player_is_host?(_game_server, _pid), do: false
@@ -136,7 +112,8 @@ defmodule Pworldle.GameServer do
   @spec init(map()) :: {:ok, internal_state()}
   def init(%{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name}) do
     answers = Enum.take_random(Countries.list_countries(), rounds)
-    host = Player.create_host(host_name, host_pid)
+    # send back an error if there is one
+    {:ok, host} = Player.create_host(%{pid: host_pid, name: host_name})
     game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
     send(host_pid, {:server_started, game_server})
 
@@ -146,21 +123,28 @@ defmodule Pworldle.GameServer do
   @impl true
   def handle_call({:join_server, player_name}, {from, _}, {%__MODULE__{} = game_server, answers})
       when game_server.current_round == 0 do
-    case Player.create(player_name, from, game_server.players) do
+    case Player.create(%{name: player_name, pid: from}, game_server.players) do
       {:ok, player} ->
-        players = Map.put(game_server.players, player.pid, player)
-        game_server = %{game_server | players: players}
+        game_server = Map.update!(game_server, :players, &Map.put(&1, player.pid, player))
 
         PubSub.pub(game_server.name, "player_joined", %{new_player: player, game_server: game_server})
 
         {:reply, {:ok, game_server}, {game_server, answers}}
 
-      error ->
-        {:reply, error, {game_server, answers}}
+      {:error, %Changeset{} = changeset} ->
+        case Changeset.traverse_errors(changeset, &elem(&1, 0)) do
+          %{name: [message]} ->
+            # this pattern sucks
+            {:reply, {:error, %{field: :player_name, message: message}}, {game_server, answers}}
+
+          _ ->
+            {:reply, :error, {game_server, answers}}
+        end
     end
   end
 
-  def handle_call({:join_server, _player_name}, _from, state), do: {:reply, {:error, :game_already_started}, state}
+  def handle_call({:join_server, _player_name}, _from, state),
+    do: {:reply, {:error, %{field: :game_server_name, message: "that game already started"}}, state}
 
   def handle_call(
         {:guess, %Country{} = country, client_round},
