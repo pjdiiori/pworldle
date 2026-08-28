@@ -31,7 +31,7 @@ defmodule Pworldle.GameServer do
           results: %{round() => %{winner: Player.t(), answer: Country.t()}}
         }
 
-  @type internal_state :: {t(), answers :: [Country.t()]}
+  @type internal_state :: {t(), answers :: %{round() => Country.t()}}
 
   # API
 
@@ -99,10 +99,13 @@ defmodule Pworldle.GameServer do
     end
   end
 
-  defp get_server_pid!(server_name) do
+  def get_server_pid!(server_name) do
     [{pid, _}] = Registry.lookup(Pworldle.GameServerRegistry, server_name)
     pid
   end
+
+  defguard is_final_round(game_server)
+           when is_struct(game_server, __MODULE__) and game_server.current_round == game_server.total_rounds
 
   #######################
   # GenServer Callbacks #
@@ -113,7 +116,12 @@ defmodule Pworldle.GameServer do
   def init(%{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name}) do
     case Player.create_host(%{pid: host_pid, name: host_name}) do
       {:ok, host} ->
-        answers = Enum.take_random(Countries.list_countries(), rounds)
+        answers =
+          Countries.list_countries()
+          |> Enum.take_random(rounds)
+          |> Enum.with_index(1)
+          |> Map.new(fn {answer, round} -> {round, answer} end)
+
         game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
         send(host_pid, {:server_started, game_server})
 
@@ -151,20 +159,16 @@ defmodule Pworldle.GameServer do
       when client_round == current_round do
     guess = Guesses.create_guess(country, game_server.answer)
     player = game_server.players[from]
-    next_round = current_round + 1
+    # check if game is over before advancing the round, so we don't PubSub game_over on penultimate round.
+    final_round? = is_final_round(game_server)
 
-    if guess.correct? do
-      game_server =
-        game_server
-        |> Map.update!(:results, &Map.put(&1, current_round, %{winner: player, answer: game_server.answer}))
-        |> struct!(current_round: next_round, answer: Enum.at(answers, next_round))
+    game_server =
+      game_server
+      |> handle_correct_guess(player, guess)
+      |> maybe_advance_round(answers, guess)
+      |> broadcast_guess_result(guess, final_round?)
 
-      PubSub.pub(game_server.name, "guess_correct", game_server)
-
-      {:reply, {:ok, guess}, {game_server, answers}}
-    else
-      {:reply, {:ok, guess}, {game_server, answers}}
-    end
+    {:reply, {:ok, guess}, {game_server, answers}}
   end
 
   def handle_call(
@@ -173,6 +177,7 @@ defmodule Pworldle.GameServer do
         {%__MODULE__{current_round: current_round}, _answers} = state
       )
       when client_round < current_round do
+    dbg({client_round, current_round})
     {:reply, {:error, :already_answered}, state}
   end
 
@@ -180,7 +185,7 @@ defmodule Pworldle.GameServer do
   def handle_cast({:start_game, player_pid}, {%__MODULE__{} = game_server, answers})
       when game_server.current_round == 0 do
     if player_is_host?(game_server, player_pid) do
-      game_server = %{game_server | current_round: 1, answer: Enum.at(answers, 1)}
+      game_server = %{game_server | current_round: 1, answer: answers[1]}
 
       countdown(
         3,
@@ -209,6 +214,41 @@ defmodule Pworldle.GameServer do
 
     {:noreply, {game_server, answers}}
   end
+
+  defp handle_correct_guess(game_server, player, %Guess{correct?: true}) do
+    Map.update!(
+      game_server,
+      :results,
+      &Map.put(&1, game_server.current_round, %{winner: player, answer: game_server.answer})
+    )
+  end
+
+  defp handle_correct_guess(game_server, _player, _guess), do: game_server
+
+  defp maybe_advance_round(%__MODULE__{} = game_server, _answers, _guess) when is_final_round(game_server) do
+    game_server
+  end
+
+  defp maybe_advance_round(%__MODULE__{} = game_server, answers, %Guess{correct?: true}) do
+    next_round = game_server.current_round + 1
+
+    %{game_server | current_round: next_round, answer: answers[next_round]}
+  end
+
+  defp maybe_advance_round(game_server, _answers, _guess), do: game_server
+
+  defp broadcast_guess_result(game_server, %Guess{correct?: true}, final_round?) do
+    PubSub.pub(game_server.name, "guess_correct", game_server)
+
+    if final_round? do
+      # after delay?
+      PubSub.pub(game_server.name, "game_over", game_server)
+    end
+
+    game_server
+  end
+
+  defp broadcast_guess_result(game_server, _guess, _final_round?), do: game_server
 
   defp generate_server_name do
     name = GameServerName.generate()

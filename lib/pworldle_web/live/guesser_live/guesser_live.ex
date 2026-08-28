@@ -29,7 +29,8 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:start_game_server_form, start_form())
      |> assign(:join_game_server_form, join_form())
      |> assign(:game_server, nil)
-     |> assign(:game_server_loading, false)}
+     |> assign(:game_server_loading, false)
+     |> assign(:game_over, false)}
   end
 
   @impl true
@@ -78,6 +79,10 @@ defmodule PworldleWeb.GuesserLive do
          |> assign(:made_selection, false)
          |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
       end
+    else
+      wtf ->
+        dbg(wtf)
+        {:noreply, put_flash(socket, :error, "Something went terribly wrong.")}
     end
   end
 
@@ -245,6 +250,25 @@ defmodule PworldleWeb.GuesserLive do
      |> put_flash(flash_kind, flash_msg)}
   end
 
+  def handle_info(%Broadcast{event: "game_over", payload: %GameServer{} = game_server}, socket) do
+    winner = determine_winner(game_server)
+    i_won? = winner.pid == self()
+
+    {:noreply,
+     socket
+     |> assign(game_over: true, game_server: game_server)
+     |> clear_flash()
+     |> then(fn socket ->
+       if i_won? do
+         socket
+         |> put_flash(:info, "You are the winner!")
+         |> push_event("confetti", %{})
+       else
+         put_flash(socket, :error, "#{winner.name} is the winner! Better luck next time!")
+       end
+     end)}
+  end
+
   def handle_info(%Broadcast{event: "player_left", payload: %{player_left: player, game_server: game_server}}, socket) do
     {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:error, "#{player.name} left")}
   end
@@ -357,6 +381,13 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
+  defp determine_winner(game_server) do
+    game_server.results
+    |> Enum.frequencies_by(&elem(&1, 1).winner)
+    |> Enum.max_by(&elem(&1, 1))
+    |> elem(0)
+  end
+
   attr :country, Country, required: true
   attr :game_server, GameServer
   attr :loading, :boolean, default: false
@@ -433,7 +464,6 @@ defmodule PworldleWeb.GuesserLive do
     """
   end
 
-  # TODO: add JS for copy to clipboard
   attr :id, :string, required: true
   attr :game_server, GameServer
   attr :size, :atom, values: [:sm, :lg], default: :lg
