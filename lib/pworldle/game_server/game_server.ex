@@ -88,6 +88,13 @@ defmodule Pworldle.GameServer do
     |> GenServer.call({:guess, country, client_round})
   end
 
+  @spec shut_down(GameServerName.t()) :: :ok
+  def shut_down(server_name) do
+    server_name
+    |> get_server_pid!()
+    |> GenServer.stop()
+  end
+
   @spec player_is_host?(t(), pid()) :: boolean()
   def player_is_host?(%__MODULE__{} = game_server, pid), do: game_server.players[pid].role == :host
   def player_is_host?(_game_server, _pid), do: false
@@ -213,6 +220,11 @@ defmodule Pworldle.GameServer do
     PubSub.pub(game_server.name, "player_left", %{player_left: player, game_server: game_server})
 
     {:noreply, {game_server, answers}}
+  end
+
+  @impl true
+  def terminate(_reason, {game_server, _answers}) do
+    PubSub.pub(game_server.name, "server_shut_down", %{})
   end
 
   defp maybe_update_results(game_server, player, %Guess{correct?: true}) do

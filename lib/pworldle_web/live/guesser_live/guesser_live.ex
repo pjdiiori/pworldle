@@ -193,6 +193,22 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, assign(socket, :game_server_loading, true)}
   end
 
+  def handle_event("leave-server", _, socket) do
+    game_server_name = socket.assigns.game_server.name
+
+    :ok = PubSub.unsub(game_server_name)
+    :ok = GameServer.leave(game_server_name, self())
+    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:info, "You left the server")}
+  end
+
+  def handle_event("shut-down-server", _, socket) do
+    game_server_name = socket.assigns.game_server.name
+
+    :ok = PubSub.unsub(game_server_name)
+    :ok = GameServer.shut_down(game_server_name)
+    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:info, "Server shut down")}
+  end
+
   @impl true
   def handle_info({:server_started, %GameServer{} = game_server}, socket) do
     :timer.sleep(1500)
@@ -273,14 +289,14 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:error, "#{player.name} left")}
   end
 
-  def handle_info(%Broadcast{event: "host_left"}, socket) do
-    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:error, "The host left. Game Over!")}
+  def handle_info(%Broadcast{event: "server_shut_down"}, socket) do
+    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:error, "The host shut the server down. Game Over!")}
   end
 
   @impl true
   def terminate(_reason, %{assigns: %{game_server: %GameServer{} = game_server}}) do
     if GameServer.player_is_host?(game_server, self()) do
-      PubSub.pub(game_server.name, "host_left", %{})
+      GameServer.shut_down(game_server.name)
     else
       GameServer.leave(game_server.name, self())
     end
@@ -468,6 +484,7 @@ defmodule PworldleWeb.GuesserLive do
   attr :game_server, GameServer
   attr :size, :atom, values: [:sm, :lg], default: :lg
 
+  # rename to code
   defp game_server_name(%{game_server: %GameServer{}} = assigns) do
     assigns =
       assign(
@@ -532,10 +549,31 @@ defmodule PworldleWeb.GuesserLive do
 
     ~H"""
     <p>Server {if @is_host?, do: "created", else: "joined"} successfully.</p>
-    <div :if={@is_host?} class="flex flex-col items-center gap-2">
+    <div class="flex flex-col items-center gap-2">
       <p>Share this code with your friends so they can join the server:</p>
       <.game_server_name id="mini-game-server-name" game_server={@game_server} />
     </div>
+    <%= if @is_host? do %>
+      <div class="absolute bottom-4 right-4">
+        <.tooltip text="shut down server">
+          <.icon
+            name="hero-archive-box-x-mark-solid"
+            class="size-6 hover:scale-110 cursor-pointer bg-danger"
+            phx-click={"shut-down-server" |> JS.push() |> hide_modal("game-server-modal")}
+          />
+        </.tooltip>
+      </div>
+    <% else %>
+      <div class="absolute bottom-4 left-4">
+        <.tooltip text="leave the server">
+          <.icon
+            name="hero-arrow-left-start-on-rectangle"
+            class="size-6 hover:scale-110 cursor-pointer bg-danger"
+            phx-click={"leave-server" |> JS.push() |> hide_modal("game-server-modal")}
+          />
+        </.tooltip>
+      </div>
+    <% end %>
     """
   end
 

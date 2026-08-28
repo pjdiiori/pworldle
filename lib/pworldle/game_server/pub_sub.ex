@@ -25,4 +25,9 @@ defmodule Pworldle.GameServer.PubSub do
   def sub(game_server_name) do
     game_server_name |> topic() |> Endpoint.subscribe()
   end
+
+  @spec unsub(GameServerName.t()) :: :ok
+  def unsub(game_server_name) do
+    game_server_name |> topic() |> Endpoint.unsubscribe()
+  end
 end
