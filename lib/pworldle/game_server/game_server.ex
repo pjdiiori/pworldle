@@ -164,9 +164,9 @@ defmodule Pworldle.GameServer do
 
     game_server =
       game_server
-      |> handle_correct_guess(player, guess)
+      |> maybe_update_results(player, guess)
       |> maybe_advance_round(answers, guess)
-      |> broadcast_guess_result(guess, final_round?)
+      |> maybe_broadcast_results(guess, final_round?)
 
     {:reply, {:ok, guess}, {game_server, answers}}
   end
@@ -215,7 +215,7 @@ defmodule Pworldle.GameServer do
     {:noreply, {game_server, answers}}
   end
 
-  defp handle_correct_guess(game_server, player, %Guess{correct?: true}) do
+  defp maybe_update_results(game_server, player, %Guess{correct?: true}) do
     Map.update!(
       game_server,
       :results,
@@ -223,7 +223,7 @@ defmodule Pworldle.GameServer do
     )
   end
 
-  defp handle_correct_guess(game_server, _player, _guess), do: game_server
+  defp maybe_update_results(game_server, _player, _guess), do: game_server
 
   defp maybe_advance_round(%__MODULE__{} = game_server, _answers, _guess) when is_final_round(game_server) do
     game_server
@@ -237,7 +237,7 @@ defmodule Pworldle.GameServer do
 
   defp maybe_advance_round(game_server, _answers, _guess), do: game_server
 
-  defp broadcast_guess_result(game_server, %Guess{correct?: true}, final_round?) do
+  defp maybe_broadcast_results(game_server, %Guess{correct?: true}, final_round?) do
     PubSub.pub(game_server.name, "guess_correct", game_server)
 
     if final_round? do
@@ -248,7 +248,7 @@ defmodule Pworldle.GameServer do
     game_server
   end
 
-  defp broadcast_guess_result(game_server, _guess, _final_round?), do: game_server
+  defp maybe_broadcast_results(game_server, _guess, _final_round?), do: game_server
 
   defp generate_server_name do
     name = GameServerName.generate()
