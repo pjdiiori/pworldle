@@ -601,6 +601,55 @@ defmodule PworldleWeb.CoreComponents do
     """
   end
 
+  @doc """
+  Renders a tooltip that appears on hover or focus of its trigger content.
+
+  ## Examples
+
+      <.tooltip text="Copied to clipboard">
+        <.icon name="hero-clipboard" class="h-5 w-5" />
+      </.tooltip>
+
+      <.tooltip text="Delete this item" position="bottom">
+        <.button>Delete</.button>
+      </.tooltip>
+  """
+  attr :text, :string, required: true
+  attr :position, :string, default: "top", values: ~w(top bottom left right)
+  attr :class, :string, default: nil
+
+  slot :inner_block, required: true
+
+  def tooltip(assigns) do
+    ~H"""
+    <span class={["group relative inline-flex", @class]}>
+      {render_slot(@inner_block)}
+      <span
+        role="tooltip"
+        class={[
+          "pointer-events-none absolute z-50 whitespace-nowrap rounded-md bg-primary px-2 py-1",
+          "text-xs font-medium text-white opacity-0 shadow-md transition-opacity tracking-tighter duration-150",
+          "group-hover:opacity-100 group-focus-within:opacity-100",
+          tooltip_position_class(@position)
+        ]}
+      >
+        {@text}
+        <span class={["absolute h-2 w-2 rotate-45 bg-primary", tooltip_arrow_class(@position)]} />
+      </span>
+    </span>
+    """
+  end
+
+  defp tooltip_position_class("top"), do: "bottom-full left-1/2 mb-2 -translate-x-1/2"
+  defp tooltip_position_class("bottom"), do: "top-full left-1/2 mt-2 -translate-x-1/2"
+  defp tooltip_position_class("left"), do: "right-full top-1/2 mr-2 -translate-y-1/2"
+  defp tooltip_position_class("right"), do: "left-full top-1/2 ml-2 -translate-y-1/2"
+
+  defp tooltip_arrow_class("top"), do: "top-full left-1/2 -mt-1 -translate-x-1/2"
+  defp tooltip_arrow_class("bottom"), do: "bottom-full left-1/2 -mb-1 -translate-x-1/2"
+  defp tooltip_arrow_class("left"), do: "left-full top-1/2 -ml-1 -translate-y-1/2"
+  defp tooltip_arrow_class("right"), do: "right-full top-1/2 -mr-1 -translate-y-1/2"
+
   ## JS Commands
 
   def show(js \\ %JS{}, selector) do
