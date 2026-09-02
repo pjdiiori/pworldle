@@ -224,7 +224,7 @@ defmodule Pworldle.GameServer do
 
   @impl true
   def terminate(_reason, {game_server, _answers}) do
-    PubSub.pub(game_server.name, "server_shut_down", %{})
+    game_server.name |> PubSub.pub("server_shut_down", %{}) |> dbg()
   end
 
   defp maybe_update_results(game_server, player, %Guess{correct?: true}) do

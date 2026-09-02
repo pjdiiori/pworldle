@@ -19,6 +19,24 @@
       />
     </div>
   </.modal>
+
+  <.modal id="game-over-modal">
+    <div class="font-mono flex flex-col items-center gap-10">
+      <p class="font-bold underline text-lg">Game Over</p>
+      <span class="flex gap-4 items-center">
+        <.globeule animate />
+        <p class="text-3xl text-center">{winners_text(@winners)}</p>
+        <.globeule animate />
+      </span>
+      <.scoreboard
+        game_server={@game_server}
+        player_mapper={&rank_players/1}
+        class="min-w-80 scale-125"
+        ordinals
+      />
+    </div>
+  </.modal>
+
   <div class="max-w-2xl mx-auto">
     <.country_image
       country={@country}

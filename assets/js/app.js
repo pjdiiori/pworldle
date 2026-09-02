@@ -35,6 +35,13 @@ let liveSocket = new LiveSocket("/live", Socket, {
   hooks: { ...live_select, ...colocated, Confetti, CopyToClipboard },
 });
 
+// global event listener to push LiveView.JS commands from the server
+window.addEventListener("phx:exec_js", (e) => {
+  const { to, js } = e.detail;
+  const el = document.querySelector(to);
+  if (el && js) window.liveSocket.execJS(el, js);
+});
+
 // Show progress bar on live navigation and form submits
 topbar.config({ barColors: { 0: "#29d" }, shadowColor: "rgba(0, 0, 0, .3)" });
 window.addEventListener("phx:page-loading-start", (_info) => topbar.show(300));
