@@ -6,6 +6,7 @@ defmodule PworldleWeb.GuesserLive do
   import LiveSelect
 
   alias Ecto.Changeset
+  alias Phoenix.HTML.Form
   alias Phoenix.Socket.Broadcast
   alias Pworldle.Countries
   alias Pworldle.Country
@@ -17,9 +18,6 @@ defmodule PworldleWeb.GuesserLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    # game_server = mock_game_server()
-    # winners = determine_winners(game_server)
-
     {:ok,
      socket
      |> assign(:reveal, false)
@@ -84,9 +82,8 @@ defmodule PworldleWeb.GuesserLive do
          |> push_event("focus-element", %{"id" => "guess_country_text_input"})}
       end
     else
-      wtf ->
-        dbg(wtf)
-        {:noreply, put_flash(socket, :error, "Something went terribly wrong.")}
+      _ ->
+        {:noreply, put_flash(socket, :error, "Something went wrong.")}
     end
   end
 
@@ -164,7 +161,7 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply, assign(socket, :start_game_server_form, start_form(attrs))}
   end
 
-  def handle_event("start-game-server", %{"start_server" => attrs}, socket) do
+  def handle_event("new-game-server", %{"start_server" => attrs}, socket) do
     changeset = start_changeset(attrs)
 
     socket =
@@ -195,6 +192,24 @@ defmodule PworldleWeb.GuesserLive do
   def handle_event("start-game", _, socket) do
     GameServer.start_game(socket.assigns.game_server.name, self())
     {:noreply, assign(socket, :game_server_loading, true)}
+  end
+
+  def handle_event("change-reset-game", %{"start_server" => attrs}, socket) do
+    {:noreply, assign(socket, :start_game_server_form, start_form(attrs))}
+  end
+
+  def handle_event("reset-game", %{"start_server" => attrs}, socket) do
+    changeset =
+      attrs |> Map.put("player_name", socket.assigns.game_server.players[self()].name) |> start_changeset()
+
+    case Changeset.apply_action(changeset, :validate) do
+      {:ok, %{rounds: rounds}} ->
+        GameServer.reset_game(socket.assigns.game_server.name, rounds)
+        {:noreply, socket}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, :start_game_server_form, start_form(changeset))}
+    end
   end
 
   def handle_event("leave-server", _, socket) do
@@ -279,7 +294,11 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(game_over: true, game_server: game_server, winners: winners)
      |> clear_flash()
      |> push_event("exec_js", %{to: "#game-over-modal", js: show_modal("game-over-modal")})
-     |> then(&if(i_won?, do: push_event(socket, "confetti", %{}), else: &1))}
+     |> then(&if(i_won?, do: push_event(&1, "confetti", %{}), else: &1))}
+  end
+
+  def handle_info(%Broadcast{event: "game_server_reset", payload: %GameServer{} = game_server}, socket) do
+    {:noreply, socket |> assign(:game_server, game_server) |> assign(:game_over, false) |> assign(:winners, nil)}
   end
 
   def handle_info(%Broadcast{event: "player_left", payload: %{player_left: player, game_server: game_server}}, socket) do
@@ -322,7 +341,8 @@ defmodule PworldleWeb.GuesserLive do
 
     {%{rounds: 10}, types}
     |> Changeset.cast(attrs, Map.keys(types))
-    |> Changeset.validate_required([:player_name])
+    |> Changeset.validate_required(Map.keys(types))
+    |> Changeset.validate_number(:rounds, less_than: 21, greater_than: 0)
   end
 
   defp join_changeset(attrs) do
@@ -420,6 +440,33 @@ defmodule PworldleWeb.GuesserLive do
   attr :game_server, GameServer
   attr :loading, :boolean, default: false
   attr :starting_in, :string
+  attr :game_over, :boolean
+  attr :start_form, Form
+
+  defp country_image(%{game_server: %GameServer{} = game_server, game_over: true} = assigns) do
+    assigns = assign(assigns, :is_host?, GameServer.player_is_host?(game_server, self()))
+
+    ~H"""
+    <div class="flex flex-col gap-4 items-center mb-8 font-mono">
+      <.globeule class="size-60" animate />
+      <p class="text-sm">Game Over!</p>
+      <%= if @is_host? do %>
+        <.simple_form
+          for={@start_form}
+          class="text-center"
+          phx-submit="reset-game"
+          phx-change="change-reset-game"
+        >
+          <.button class="text-sm text-sky-600 hover:underline" type="submit">Start a new game</.button>
+          <.input field={@start_form[:rounds]} type="range" min={1} max={20} />
+          <p class="text-xs">{Form.input_value(@start_form, :rounds)} rounds</p>
+        </.simple_form>
+      <% else %>
+        <p class="text-sm">Waiting for host to start a new game...</p>
+      <% end %>
+    </div>
+    """
+  end
 
   defp country_image(%{game_server: %GameServer{current_round: 0} = game_server, loading: false} = assigns) do
     assigns = assign(assigns, :is_host?, GameServer.player_is_host?(game_server, self()))

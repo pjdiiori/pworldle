@@ -194,7 +194,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       id="start-server-form"
       for={@start_form}
       phx-change="change-game-server-settings"
-      phx-submit="start-game-server"
+      phx-submit="new-game-server"
       class="modal-form hidden"
     >
       <div class="flex flex-col gap-4 items-center">
@@ -328,10 +328,12 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     color_luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
 
     contrast_factor = if color_luminance > 0.5, do: -100, else: 100
+    rgb_text_color = contrast(r, g, b, contrast_factor)
 
     """
-    color: rgb(#{contrast(r, g, b, contrast_factor)});
+    color: rgb(#{rgb_text_color});
     background-color: #{color};
+    border: 1px solid rgb(#{rgb_text_color});
     """
   end
 

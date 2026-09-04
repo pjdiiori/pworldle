@@ -81,6 +81,13 @@ defmodule Pworldle.GameServer do
     |> GenServer.cast({:start_game, player_pid})
   end
 
+  @spec reset_game(GameServerName.t(), integer()) :: :ok
+  def reset_game(server_name, rounds) do
+    server_name
+    |> get_server_pid!()
+    |> GenServer.call({:reset_game, rounds})
+  end
+
   @spec guess(GameServerName.t(), Country.t(), integer()) :: {:ok, Guess.t()} | {:error, :already_answered}
   def guess(server_name, country, client_round) do
     server_name
@@ -123,11 +130,7 @@ defmodule Pworldle.GameServer do
   def init(%{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name}) do
     case Player.create_host(%{pid: host_pid, name: host_name}) do
       {:ok, host} ->
-        answers =
-          Countries.list_countries()
-          |> Enum.take_random(rounds)
-          |> Enum.with_index(1)
-          |> Map.new(fn {answer, round} -> {round, answer} end)
+        answers = generate_game_answers(rounds)
 
         game_server = %__MODULE__{name: server_name, total_rounds: rounds, players: %{host_pid => host}}
         send(host_pid, {:server_started, game_server})
@@ -186,6 +189,22 @@ defmodule Pworldle.GameServer do
       when client_round < current_round do
     dbg({client_round, current_round})
     {:reply, {:error, :already_answered}, state}
+  end
+
+  def handle_call({:reset_game, rounds}, _from, {%__MODULE__{} = game_server, _answers}) do
+    answers = generate_game_answers(rounds)
+    game_server = %{game_server | total_rounds: rounds, current_round: 0, results: %{}}
+
+    PubSub.pub(game_server.name, "game_server_reset", game_server)
+
+    {:reply, :ok, {game_server, answers}}
+  end
+
+  defp generate_game_answers(rounds) do
+    Countries.list_countries()
+    |> Enum.take_random(rounds)
+    |> Enum.with_index(1)
+    |> Map.new(fn {answer, round} -> {round, answer} end)
   end
 
   @impl true
