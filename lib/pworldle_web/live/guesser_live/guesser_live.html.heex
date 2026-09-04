@@ -95,20 +95,28 @@
             </.button>
           </div>
         </.simple_form>
-        <.table rows={@guesses} id="guess-table" class="w-full">
-          <:col :let={guess} label="" class="font-semibold text-xs sm:text-sm break-words">
-            {guess.guessed_country.name}
-          </:col>
-          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
-            {Number.Delimit.number_to_delimited(guess.distance.km.value, precision: 0)} {guess.distance.km.units}
-          </:col>
-          <:col :let={guess} label="" class="text-center">
-            <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
-          </:col>
-          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
-            {guess.distance.p.value} {guess.distance.p.units}
-          </:col>
-        </.table>
+        <div class="relative">
+          <div class="max-h-72 overflow-scroll">
+            <.table rows={@guesses} id="guess-table" class="w-full">
+              <:col :let={guess} label="" class="font-semibold text-xs sm:text-sm break-words">
+                {guess.guessed_country.name}
+              </:col>
+              <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
+                {Number.Delimit.number_to_delimited(guess.distance.km.value, precision: 0)} {guess.distance.km.units}
+              </:col>
+              <:col :let={guess} label="" class="text-center">
+                <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
+              </:col>
+              <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
+                {guess.distance.p.value} {guess.distance.p.units}
+              </:col>
+            </.table>
+          </div>
+          <div
+            :if={length(@guesses) > 5}
+            class="absolute bottom-0 w-full h-16 bg-gradient-to-t from-white"
+          />
+        </div>
         <div :if={!@game_server} class="flex gap-4">
           <.button
             phx-click="dismiss"
