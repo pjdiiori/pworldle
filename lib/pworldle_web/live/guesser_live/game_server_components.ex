@@ -249,6 +249,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     players = Map.values(game_server.players)
 
     game_server.results
+    |> Stream.reject(&is_nil(elem(&1, 1).winner))
     |> Stream.map(&elem(&1, 1).winner)
     |> Enum.frequencies()
     |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
@@ -282,19 +283,27 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       </div>
       <ul class="p-1">
         <li
-          :for={{player, i} <- @player_mapper.(@game_server)}
+          :for={{player = %Player{}, i} <- @player_mapper.(@game_server)}
           class="flex items-center p-1 gap-1 h-8"
         >
           <p :if={@ordinals}>{i}.</p>
           <span
             style={avatar_style(player.avatar_color)}
-            class="flex gap-1 px-1 rounded-md items-center"
+            class="relative flex gap-1 px-1 rounded-md items-center"
           >
             <.icon
               name={if player.role == :host, do: "hero-user-circle", else: "hero-user"}
               class="size-5"
             />
             <span class="max-w-32 truncate">{player.name}</span>
+            <div :if={player.pid in @game_server.players_forfeit} class="absolute -top-2 -right-3">
+              <.tooltip text={"#{player.name} gave up this round"}>
+                <.icon
+                  name="hero-flag-solid"
+                  class="bg-white size-5 -rotate-6 cursor-pointer hover:scale-110"
+                />
+              </.tooltip>
+            </div>
           </span>
           <div class="flex overflow-y-scroll h-6 overflow-x-visible items-center">
             <img

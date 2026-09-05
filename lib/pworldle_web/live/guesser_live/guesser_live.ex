@@ -37,6 +37,19 @@ defmodule PworldleWeb.GuesserLive do
 
   @impl true
   def handle_event("dismiss", _, socket), do: {:noreply, dismiss(socket)}
+
+  def handle_event("reveal", _, %{assigns: %{game_server: %GameServer{} = game_server}} = socket) do
+    :ok = GameServer.give_up(game_server.name)
+
+    {:noreply,
+     socket
+     |> assign(reveal: true)
+     |> put_flash(
+       :error,
+       "The answer is #{game_server.answer.name}.\nWaiting for remaining players to get it or forfeit."
+     )}
+  end
+
   def handle_event("reveal", _, socket), do: {:noreply, assign(socket, reveal: true)}
 
   def handle_event("live_select_change", %{"text" => search_text, "id" => id}, socket) do
@@ -268,21 +281,36 @@ defmodule PworldleWeb.GuesserLive do
 
   def handle_info(%Broadcast{event: "guess_correct", payload: %GameServer{} = game_server}, socket) do
     previous_round = socket.assigns.game_server.current_round
-    %{winner: %Player{} = player, answer: %Country{} = answer} = game_server.results[previous_round]
+    %{winner: player, answer: answer} = game_server.results[previous_round]
 
-    {flash_kind, flash_msg} =
-      if player.pid == self() do
-        {:info, "You got it! The answer was #{answer.name}"}
-      else
-        {:error, "#{player.name} got it! The answer was #{answer.name}"}
-      end
+    {flash_kind, player_name} = if player.pid == self(), do: {:info, "You"}, else: {:error, player.name}
 
     {:noreply,
      socket
      |> dismiss()
      |> assign(:game_server, game_server)
      |> clear_flash()
-     |> put_flash(flash_kind, flash_msg)}
+     |> put_flash(flash_kind, "#{player_name} got it! The answer was #{answer.name}")}
+  end
+
+  def handle_info(
+        %Broadcast{event: "player_forfeit", payload: %{game_server: game_server, player_pid: player_pid}},
+        socket
+      ) do
+    player = game_server.players[player_pid]
+
+    {:noreply,
+     socket
+     |> assign(:game_server, game_server)
+     |> then(&if(player_pid == self(), do: &1, else: put_flash(&1, :error, "#{player.name} gave up!")))}
+  end
+
+  def handle_info(%Broadcast{event: "all_players_forfeit", payload: %GameServer{} = game_server}, socket) do
+    {:noreply,
+     socket
+     |> dismiss()
+     |> assign(:game_server, game_server)
+     |> put_flash(:error, "Everyone gave up! ...Moving on then")}
   end
 
   def handle_info(%Broadcast{event: "game_over", payload: %GameServer{} = game_server}, socket) do

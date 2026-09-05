@@ -117,8 +117,9 @@
             class="absolute bottom-0 w-full h-16 bg-gradient-to-t from-white"
           />
         </div>
-        <div :if={!@game_server} class="flex gap-4">
+        <div class="flex gap-4">
           <.button
+            :if={!@game_server}
             phx-click="dismiss"
             class={
               "flex-1 !px-0 text-primary transition-colors duration-200
@@ -128,6 +129,7 @@
             New Country
           </.button>
           <.button
+            :if={!@game_server || @game_server.current_round > 0}
             phx-click="reveal"
             class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
             disabled={@guess.correct? || @reveal}
