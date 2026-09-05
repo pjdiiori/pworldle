@@ -44,9 +44,10 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply,
      socket
      |> assign(reveal: true)
-     |> put_flash(
+     |> LiveToast.put_toast(
        :error,
-       "The answer is #{game_server.answer.name}.\nWaiting for remaining players to get it or forfeit."
+       "The answer was #{game_server.answer.name}.\nWaiting for remaining players to get it or forfeit.",
+       duration: 4000
      )}
   end
 
@@ -96,7 +97,7 @@ defmodule PworldleWeb.GuesserLive do
       end
     else
       _ ->
-        {:noreply, put_flash(socket, :error, "Something went wrong.")}
+        {:noreply, LiveToast.put_toast(socket, :error, "Something went wrong.", duration: 4000)}
     end
   end
 
@@ -164,7 +165,7 @@ defmodule PworldleWeb.GuesserLive do
           assign(socket, :join_game_server_form, join_form(changeset))
 
         _error ->
-          put_flash(socket, :error, "Something went wrong!")
+          LiveToast.put_toast(socket, :error, "Something went wrong!", duration: 4000)
       end
 
     {:noreply, socket}
@@ -196,7 +197,7 @@ defmodule PworldleWeb.GuesserLive do
           assign(socket, :start_game_server_form, start_form(changeset))
 
         _error ->
-          put_flash(socket, :error, "Uh oh, an error occurred starting the server.")
+          LiveToast.put_toast(socket, :error, "Uh oh, an error occurred starting the server.", duration: 4000)
       end
 
     {:noreply, socket}
@@ -230,7 +231,7 @@ defmodule PworldleWeb.GuesserLive do
 
     :ok = PubSub.unsub(game_server_name)
     :ok = GameServer.leave(game_server_name, self())
-    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:info, "You left the server")}
+    {:noreply, socket |> assign(:game_server, nil) |> LiveToast.put_toast(:info, "You left the server", duration: 4000)}
   end
 
   def handle_event("shut-down-server", _, socket) do
@@ -238,7 +239,7 @@ defmodule PworldleWeb.GuesserLive do
 
     :ok = PubSub.unsub(game_server_name)
     :ok = GameServer.shut_down(game_server_name)
-    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:info, "Server shut down")}
+    {:noreply, socket |> assign(:game_server, nil) |> LiveToast.put_toast(:info, "Server shut down", duration: 4000)}
   end
 
   @impl true
@@ -260,7 +261,7 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply,
      socket
      |> assign(:game_server, game_server)
-     |> put_flash(:info, "#{new_player.name} just joined the server")}
+     |> LiveToast.put_toast(:info, "#{new_player.name} just joined the server", duration: 4000)}
   end
 
   def handle_info(%Broadcast{event: "game_starting_in", payload: %{starting_in: starting_in}}, socket) do
@@ -290,7 +291,7 @@ defmodule PworldleWeb.GuesserLive do
      |> dismiss()
      |> assign(:game_server, game_server)
      |> clear_flash()
-     |> put_flash(flash_kind, "#{player_name} got it! The answer was #{answer.name}")}
+     |> LiveToast.put_toast(flash_kind, "#{player_name} got it! The answer was #{answer.name}", duration: 4000)}
   end
 
   def handle_info(
@@ -302,7 +303,12 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply,
      socket
      |> assign(:game_server, game_server)
-     |> then(&if(player_pid == self(), do: &1, else: put_flash(&1, :error, "#{player.name} gave up!")))}
+     |> then(
+       &if(player_pid == self(),
+         do: &1,
+         else: LiveToast.put_toast(&1, :error, "#{player.name} gave up!", duration: 4000)
+       )
+     )}
   end
 
   def handle_info(%Broadcast{event: "all_players_forfeit", payload: %GameServer{} = game_server}, socket) do
@@ -310,7 +316,7 @@ defmodule PworldleWeb.GuesserLive do
      socket
      |> dismiss()
      |> assign(:game_server, game_server)
-     |> put_flash(:error, "Everyone gave up! ...Moving on then")}
+     |> LiveToast.put_toast(:error, "Everyone gave up! ...Moving on then", duration: 4000)}
   end
 
   def handle_info(%Broadcast{event: "game_over", payload: %GameServer{} = game_server}, socket) do
@@ -330,11 +336,17 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   def handle_info(%Broadcast{event: "player_left", payload: %{player_left: player, game_server: game_server}}, socket) do
-    {:noreply, socket |> assign(:game_server, game_server) |> put_flash(:error, "#{player.name} left")}
+    {:noreply,
+     socket
+     |> assign(:game_server, game_server)
+     |> LiveToast.put_toast(:error, "#{player.name} left", duration: 4000)}
   end
 
   def handle_info(%Broadcast{event: "server_shut_down"}, socket) do
-    {:noreply, socket |> assign(:game_server, nil) |> put_flash(:error, "The host shut the server down. Game Over!")}
+    {:noreply,
+     socket
+     |> assign(:game_server, nil)
+     |> LiveToast.put_toast(:error, "The host shut the server down. Game Over!", duration: 4000)}
   end
 
   @impl true
