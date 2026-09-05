@@ -25,6 +25,7 @@ import live_select from "live_select";
 import colocated from "phoenix-colocated/pworldle";
 import Confetti from "./hooks/confetti";
 import CopyToClipboard from "./hooks/copyToClipboard";
+import { createLiveToastHook } from "live_toast";
 
 let csrfToken = document
   .querySelector("meta[name='csrf-token']")
@@ -32,7 +33,13 @@ let csrfToken = document
 let liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
-  hooks: { ...live_select, ...colocated, Confetti, CopyToClipboard },
+  hooks: {
+    ...live_select,
+    ...colocated,
+    Confetti,
+    CopyToClipboard,
+    LiveToast: createLiveToastHook(),
+  },
 });
 
 // global event listener to push LiveView.JS commands from the server
