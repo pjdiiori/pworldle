@@ -18,6 +18,8 @@ defmodule PworldleWeb.GuesserLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    game_server = mock_game_server()
+
     {:ok,
      socket
      |> assign(:reveal, false)
@@ -29,10 +31,10 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:guesses, [])
      |> assign(:start_game_server_form, start_form())
      |> assign(:join_game_server_form, join_form())
-     |> assign(:game_server, nil)
+     |> assign(:game_server, game_server)
      |> assign(:game_server_loading, false)
-     |> assign(:game_over, false)
-     |> assign(:winners, nil)}
+     |> assign(:game_over, true)
+     |> assign(:winners, determine_winners(game_server))}
   end
 
   @impl true
@@ -452,14 +454,11 @@ defmodule PworldleWeb.GuesserLive do
     end)
   end
 
+  @spec determine_winners(GameServer.t()) :: [Player.t()]
   defp determine_winners(game_server) do
-    game_server.results
-    |> Stream.map(&elem(&1, 1).winner)
-    |> Enum.frequencies()
-    |> Enum.group_by(&elem(&1, 1))
-    |> Enum.max_by(&elem(&1, 0))
-    |> elem(1)
-    |> Enum.map(&elem(&1, 0))
+    [{_rank, players} | _] = rank_players(game_server)
+
+    players
   end
 
   defp winners_text([winner]), do: "#{player_name(winner)} won!"
@@ -475,6 +474,10 @@ defmodule PworldleWeb.GuesserLive do
     {last, list} = List.pop_at(list, -1)
     Enum.map_join(list, ", ", mapper) <> " and #{mapper.(last)}"
   end
+
+  defp show_give_up_button(_game_server, true = _game_over), do: false
+  defp show_give_up_button(%GameServer{current_round: current_round}, _game_over) when current_round > 0, do: true
+  defp show_give_up_button(_game_server, _game_over), do: true
 
   attr :country, Country, required: true
   attr :game_server, GameServer
@@ -497,7 +500,7 @@ defmodule PworldleWeb.GuesserLive do
           phx-submit="reset-game"
           phx-change="change-reset-game"
         >
-          <.button class="text-sm text-sky-600 hover:underline" type="submit">Start a new game</.button>
+          <button class="text-sm text-sky-600 hover:underline" type="submit">Start a new game</button>
           <.input field={@start_form[:rounds]} type="range" min={1} max={20} />
           <p class="text-xs">{Form.input_value(@start_form, :rounds)} rounds</p>
         </.simple_form>

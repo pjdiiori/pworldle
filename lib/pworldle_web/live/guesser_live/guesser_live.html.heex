@@ -6,7 +6,7 @@
       <.globeule_trophy game_server={@game_server} phx-click={show_modal("game-server-modal")} />
       <.game_server_name id="modal-game-server-name" game_server={@game_server} size={:sm} />
     </div>
-    <.scoreboard game_server={@game_server} />
+    <.scoreboard game_server={@game_server} game_over={@game_over} />
   </div>
 
   <.modal id="game-server-modal">
@@ -30,8 +30,8 @@
       </span>
       <.scoreboard
         game_server={@game_server}
-        player_mapper={&rank_players/1}
-        class="min-w-80 scale-125"
+        player_mapper={&list_ranked_scoreboard/1}
+        class="min-w-80 scale-125 mt-2"
         ordinals
       />
     </div>
@@ -129,7 +129,7 @@
             New Country
           </.button>
           <.button
-            :if={!@game_server || @game_server.current_round > 0}
+            :if={show_give_up_button(@game_server, @game_over)}
             phx-click="reveal"
             class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
             disabled={@guess.correct? || @reveal}
