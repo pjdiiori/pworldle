@@ -7,6 +7,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
 
   alias Phoenix.HTML.Form
   alias Phoenix.LiveView.JS
+  alias Pworldle.Country
   alias Pworldle.GameServer
   alias Pworldle.GameServer.Player
 
@@ -126,7 +127,8 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     </div>
     <%= if @is_host? do %>
       <div class="absolute bottom-4 right-4">
-        <.tooltip text="shut down server">
+        <.tooltip>
+          <:text>shut down server</:text>
           <.icon
             name="hero-archive-box-x-mark-solid"
             class="size-6 hover:scale-110 cursor-pointer bg-danger"
@@ -136,7 +138,8 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       </div>
     <% else %>
       <div class="absolute bottom-4 left-4">
-        <.tooltip text="leave the server">
+        <.tooltip>
+          <:text>leave the server</:text>
           <.icon
             name="hero-arrow-left-start-on-rectangle"
             class="size-6 hover:scale-110 cursor-pointer bg-danger"
@@ -239,21 +242,17 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     """
   end
 
-  def list_scoreboard_players(game_server) do
+  def list_scoreboard(game_server) do
     game_server.players
     |> Map.values()
     |> Enum.with_index(1)
   end
 
-  def rank_players(game_server) do
+  def list_ranked_scoreboard(game_server) do
     players = Map.values(game_server.players)
 
-    game_server.results
-    |> Stream.reject(&is_nil(elem(&1, 1).winner))
-    |> Stream.map(&elem(&1, 1).winner)
-    |> Enum.frequencies()
-    |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
-    |> Enum.sort_by(&elem(&1, 0), :desc)
+    game_server
+    |> rank_players()
     |> then(fn winners ->
       flattened = Enum.flat_map(winners, &elem(&1, 1))
       zeros = for player <- players, player not in flattened, do: {0, [player]}
@@ -266,10 +265,20 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     |> elem(0)
   end
 
+  def rank_players(game_server) do
+    game_server.results
+    |> Stream.reject(&is_nil(elem(&1, 1).winner))
+    |> Stream.map(&elem(&1, 1).winner)
+    |> Enum.frequencies()
+    |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+    |> Enum.sort_by(&elem(&1, 0), :desc)
+  end
+
   attr :game_server, GameServer
   attr :class, :string, default: ""
-  attr :player_mapper, {:fun, 1}, default: &__MODULE__.list_scoreboard_players/1
+  attr :player_mapper, {:fun, 1}, default: &__MODULE__.list_scoreboard/1
   attr :ordinals, :boolean, default: false
+  attr :game_over, :boolean, default: false
 
   def scoreboard(%{game_server: %GameServer{}} = assigns) do
     ~H"""
@@ -284,7 +293,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       <ul class="p-1">
         <li
           :for={{player = %Player{}, i} <- @player_mapper.(@game_server)}
-          class="flex items-center p-1 gap-1 h-8"
+          class="flex items-center p-1 gap-1 h-8 w-full"
         >
           <p :if={@ordinals}>{i}.</p>
           <span
@@ -297,7 +306,8 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
             />
             <span class="max-w-32 truncate">{player.name}</span>
             <div :if={player.pid in @game_server.players_forfeit} class="absolute -top-2 -right-3">
-              <.tooltip text={"#{player.name} gave up this round"}>
+              <.tooltip>
+                <:text>{player.name} gave up this round</:text>
                 <.icon
                   name="hero-flag-solid"
                   class="bg-white size-5 -rotate-6 cursor-pointer hover:scale-110"
@@ -305,24 +315,39 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
               </.tooltip>
             </div>
           </span>
-          <div class="flex overflow-y-scroll h-6 overflow-x-visible items-center">
-            <img
-              :for={country <- get_player_wins(@game_server, player)}
-              class="w-6 country-thumbnail cursor-pointer hover:w-7 hover:h-7 transition-all p-0.5"
-              src={PworldleWeb.GuesserLive.image_path(country)}
-            />
+          <div class="flex h-6 items-center w-full">
+            <.tooltip :for={{round, country} <- get_player_wins(@game_server, player)}>
+              <:text>
+                <div class="text-center">
+                  <p class="underline">Round {round}</p>
+                  <p>{country.name}</p>
+                </div>
+              </:text>
+              <img
+                class="w-6 country-thumbnail cursor-pointer hover:w-7 hover:h-7 transition-all p-0.5"
+                src={PworldleWeb.GuesserLive.image_path(country)}
+              />
+            </.tooltip>
           </div>
         </li>
       </ul>
+      <div
+        :if={@game_over}
+        class="flex gap-1 items-center justify-end w-full p-1 group cursor-pointer"
+      >
+        <.link class="text-xs group-hover:underline" phx-click={show_modal("game-over-modal")}>See Results</.link>
+        <.icon name="hero-arrow-right" class="size-4 group-hover:translate-x-0.5 transition-all" />
+      </div>
     </div>
     """
   end
 
   def scoreboard(assigns), do: ~H""
 
+  @spec get_player_wins(GameServer.t(), Player.t()) :: [{integer(), Country.t()}]
   defp get_player_wins(game_server, %Player{pid: player_pid}) do
-    for {_round, %{winner: %Player{pid: ^player_pid}, answer: country}} <- game_server.results do
-      country
+    for {round, %{winner: %Player{pid: ^player_pid}, answer: country}} <- game_server.results do
+      {round, country}
     end
   end
 
