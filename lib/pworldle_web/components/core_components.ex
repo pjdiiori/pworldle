@@ -614,10 +614,10 @@ defmodule PworldleWeb.CoreComponents do
         <.button>Delete</.button>
       </.tooltip>
   """
-  attr :text, :string, required: true
   attr :position, :string, default: "top", values: ~w(top bottom left right)
   attr :class, :string, default: nil
 
+  slot :text, required: true
   slot :inner_block, required: true
 
   def tooltip(assigns) do
@@ -633,7 +633,7 @@ defmodule PworldleWeb.CoreComponents do
           tooltip_position_class(@position)
         ]}
       >
-        {@text}
+        {render_slot(@text)}
         <span class={["absolute h-2 w-2 rotate-45 bg-primary", tooltip_arrow_class(@position)]} />
       </span>
     </span>
