@@ -62,7 +62,8 @@ defmodule Pworldle.MixProject do
       {:live_select, "~> 1.0"},
       {:live_debugger, "~> 1.0.0", only: :dev},
       {:puid, "~> 2.1"},
-      {:live_toast, "~> 0.10.2"}
+      {:live_toast, "~> 0.10.2"},
+      {:emojix, "~> 0.4.0"}
     ]
   end
 
