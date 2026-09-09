@@ -18,7 +18,7 @@ defmodule PworldleWeb.GuesserLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    game_server = mock_game_server()
+    # game_server = mock_game_server()
 
     {:ok,
      socket
@@ -31,10 +31,10 @@ defmodule PworldleWeb.GuesserLive do
      |> assign(:guesses, [])
      |> assign(:start_game_server_form, start_form())
      |> assign(:join_game_server_form, join_form())
-     |> assign(:game_server, game_server)
+     |> assign(:game_server, nil)
      |> assign(:game_server_loading, false)
-     |> assign(:game_over, true)
-     |> assign(:winners, determine_winners(game_server))}
+     |> assign(:game_over, false)
+     |> assign(:winners, nil)}
   end
 
   @impl true
@@ -476,6 +476,7 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   defp show_give_up_button(_game_server, true = _game_over), do: false
+  defp show_give_up_button(%GameServer{current_round: 0}, _game_over), do: false
   defp show_give_up_button(%GameServer{current_round: current_round}, _game_over) when current_round > 0, do: true
   defp show_give_up_button(_game_server, _game_over), do: true
 
