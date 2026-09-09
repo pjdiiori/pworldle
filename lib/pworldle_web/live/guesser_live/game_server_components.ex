@@ -164,11 +164,11 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       </button>
     </div>
     <div id="join-or-start">
-      <div class="flex flex-col gap-4 items-center">
+      <div class="flex flex-col gap-4 items-center text-center">
         <p>Join a game server to compete with friends! Who can guess each country the fastest?</p>
         <div class="flex gap-4 items-center">
           <.button
-            class="h-10 bg-primary hover:bg-primary text-white"
+            class="bg-primary hover:bg-primary text-white"
             phx-click={
               JS.show(to: "#start-server-form")
               |> JS.show(to: "#modal-back-button")
@@ -180,7 +180,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
           </.button>
           or
           <.button
-            class="h-10 bg-secondary hover:bg-primary text-white"
+            class="bg-secondary hover:bg-primary text-white"
             phx-click={
               JS.show(to: "#join-server-form")
               |> JS.show(to: "#modal-back-button")
