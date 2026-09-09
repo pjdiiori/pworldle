@@ -42,7 +42,7 @@ defmodule Pworldle.MixProject do
       {:floki, ">= 0.30.0", only: :test},
       {:phoenix_live_dashboard, "~> 0.8.3"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.2.0", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons", tag: "v2.1.1", sparse: "optimized", app: false, compile: false, depth: 1},
       {:swoosh, "~> 1.5"},
@@ -60,7 +60,10 @@ defmodule Pworldle.MixProject do
       {:exmoji, "~> 0.3.0"},
       {:countries, "~> 1.6"},
       {:live_select, "~> 1.0"},
-      {:live_debugger, "~> 1.0.0", only: :dev}
+      {:live_debugger, "~> 1.0.0", only: :dev},
+      {:puid, "~> 2.1"},
+      {:live_toast, "~> 0.10.2"},
+      {:emojix, "~> 0.4.0"}
     ]
   end
 

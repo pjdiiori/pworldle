@@ -5,8 +5,14 @@
 /* This file is for your main application CSS */
 
 .country-image {
-  filter: brightness(0) saturate(100%) invert(40%) sepia(50%) saturate(300%)
-    hue-rotate(140deg) brightness(60%) drop-shadow(10px 10px 5px rgba(0, 0, 0, 0.5));
+  filter: saturate(100%) invert(40%) sepia(50%) saturate(300%)
+    hue-rotate(140deg) brightness(60%)
+    drop-shadow(10px 10px 5px rgba(0, 0, 0, 0.5));
+}
+
+.country-thumbnail {
+  filter: saturate(100%) invert(40%) sepia(50%) saturate(300%)
+    hue-rotate(140deg) brightness(60%);
 }
 
 @keyframes color-scroll {
@@ -30,4 +36,31 @@
   );
   background-size: 300% 100%;
   animation: color-scroll 2s linear infinite;
+}
+
+/* Cycles through the three continent globe icons. Apply alongside
+   hero-globe-americas, hero-globe-asia-australia and hero-globe-europe-africa
+   so all three --hero-* mask variables are defined on the element. */
+@keyframes globe-cycle {
+  0%,
+  30% {
+    -webkit-mask: var(--hero-globe-americas-solid);
+    mask: var(--hero-globe-americas-solid);
+  }
+  33%,
+  63% {
+    -webkit-mask: var(--hero-globe-asia-australia-solid);
+    mask: var(--hero-globe-asia-australia-solid);
+  }
+  66%,
+  96% {
+    -webkit-mask: var(--hero-globe-europe-africa-solid);
+    mask: var(--hero-globe-europe-africa-solid);
+  }
+}
+
+@layer utilities {
+  .animate-globe-cycle {
+    animation: globe-cycle 1s steps(1) infinite;
+  }
 }

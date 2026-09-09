@@ -1,9 +1,224 @@
-<.flash_result country={@country} guess={@guess} reveal={@reveal} />
-
+<.flash_result country={@country} guess={@guess} reveal={@reveal} game_server={@game_server} />
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">
+  <div class="absolute left-0 top-0 h-fit p-6 w-80 flex flex-col gap-4">
+    <div class="flex gap-2 items-end z-30">
+      <.globeule_trophy game_server={@game_server} phx-click={show_modal("game-server-modal")} />
+      <.game_server_name id="modal-game-server-name" game_server={@game_server} size={:sm} />
+    </div>
+    <div class="hidden md:block max-w-60 lg:max-w-none">
+      <.scoreboard game_server={@game_server} game_over={@game_over} />
+    </div>
+  </div>
+
+  <div
+    :if={@game_server}
+    id="scoreboard-drawer"
+    class="md:hidden fixed left-0 ml-2 top-20 mt-1.5 z-30 transform -translate-x-[103%] transition-transform duration-300"
+    phx-click-away={
+      JS.add_class("-translate-x-[103%]", to: "#scoreboard-drawer")
+      |> JS.remove_class("translate-x-0", to: "#scoreboard-drawer")
+      |> JS.remove_class("hidden", to: "#scoreboard-tab-icon-open")
+      |> JS.add_class("hidden", to: "#scoreboard-tab-icon-close")
+    }
+  >
+    <div class="w-60 relative z-10 ml-4">
+      <.scoreboard game_server={@game_server} game_over={@game_over} />
+    </div>
+    <div
+      id="scoreboard-tab"
+      phx-click={
+        JS.toggle_class(" -translate-x-[103%]", to: "#scoreboard-drawer")
+        |> JS.toggle_class("hidden", to: "#scoreboard-tab-icon-open")
+        |> JS.toggle_class("hidden", to: "#scoreboard-tab-icon-close")
+      }
+      class="absolute flex items-center z-0 top-0 right-2 translate-x-full hover:translate-x-[110%] transition-transform bg-gray-400 text-primary border-y-2 border-r-2 border-gray-600 rounded-r-md cursor-pointer"
+    >
+      <.tooltip position="right" class="py-2 pl-2 pr-1">
+        <:text>Scoreboard</:text>
+        <.icon id="scoreboard-tab-icon-open" name="hero-bars-2" class="size-6 rotate-90" />
+        <.icon id="scoreboard-tab-icon-close" name="hero-chevron-left" class="size-6 hidden" />
+      </.tooltip>
+    </div>
+  </div>
+
+  <.modal id="game-server-modal">
+    <div class="flex flex-col gap-4 items-center font-mono">
+      <.game_server_modal_content
+        game_server={@game_server}
+        loading={@game_server_loading}
+        start_form={@start_game_server_form}
+        join_form={@join_game_server_form}
+      />
+    </div>
+  </.modal>
+
+  <.modal :if={@game_over} id="game-over-modal">
+    <div class="font-mono flex flex-col items-center gap-10">
+      <p class="font-bold underline text-lg">Game Over</p>
+      <div id="winners-text">
+        <div class="flex gap-4 items-center">
+          <.globeule animate />
+          <p class="text-3xl text-center">{winners_text(@winners)}</p>
+          <.globeule animate />
+        </div>
+      </div>
+      <div id="game-over-scoreboard" class="w-full">
+        <div class="flex justify-between w-full items-center">
+          <div />
+          <.scoreboard
+            game_server={@game_server}
+            player_mapper={&list_ranked_scoreboard/1}
+            class="min-w-80 scale-125 mt-2"
+            img_click={
+              fn country ->
+                JS.show(to: "#game-over-country-result-#{country.code}")
+                |> JS.show(to: ".winner-country-image.back-arrow")
+                |> JS.hide(to: "#game-over-scoreboard")
+                |> JS.hide(to: "#winners-text")
+              end
+            }
+            ordinals
+          />
+          <div>
+            <.tooltip>
+              <:text>Round 1</:text>
+              <.icon
+                name="hero-chevron-right"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:translate-x-0.5 transition-all"
+                phx-click={
+                  JS.show(to: "#game-over-country-result-#{@game_server.results[1].answer.code}")
+                  |> JS.show(to: ".winner-country-image.back-arrow")
+                  |> JS.hide(to: "#game-over-scoreboard")
+                  |> JS.hide(to: "#winners-text")
+                }
+              />
+            </.tooltip>
+          </div>
+        </div>
+      </div>
+      <.icon
+        :if={@game_over}
+        name="hero-arrow-left"
+        class="absolute hidden top-6 left-5 size-5 m-1 cursor-pointer opacity-20 hover:opacity-40 winner-country-image back-arrow"
+        phx-click={
+          JS.hide(to: ".winner-country-image")
+          |> JS.show(to: "#game-over-scoreboard")
+          |> JS.show(to: "#winners-text")
+        }
+      />
+      <div
+        :for={{round, %{winner: player, answer: country}} <- @game_server.results}
+        :if={@game_over}
+        id={"game-over-country-result-#{country.code}"}
+        class="hidden winner-country-image w-full"
+      >
+        <div class="text-xs leading-relaxed absolute left-5 bottom-5 border border-primary/50 rounded-lg p-3 bg-gray-400/70 z-50">
+          <span class="absolute right-0 top-0 text-xl/5 p-1">{Emojix.find_by_shortcode(
+            "flag_#{country.code}"
+          ).unicode}</span>
+          <ul>
+            <li><span class="underline">Round:</span> {round}</li>
+            <li><span class="underline">Country:</span> {country.name}</li>
+            <li><span class="underline">Region:</span> {country.region}</li>
+            <li class="flex items-center gap-1">
+              <span class="underline">Winner:</span>
+              <.player_avatar player={player} game_server={@game_server} class="scale-90" />
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="underline">Info:</span>
+              <.tooltip>
+                <:text>
+                  <span class="flex items-start gap-1">Map<.icon
+                    name="hero-arrow-top-right-on-square"
+                    class="size-2.5"
+                  /></span>
+                </:text>
+                <.link href={country.google_maps} target="_blank" class="hover:scale-110">
+                  <.icon
+                    name="hero-map-pin-solid"
+                    class="bg-sky-600 size-5"
+                  />
+                </.link>
+              </.tooltip>
+              <.tooltip>
+                <:text>
+                  <span class="flex items-start gap-1">Wiki<.icon
+                    name="hero-arrow-top-right-on-square"
+                    class="size-2.5"
+                  /></span>
+                </:text>
+                <.link href={country.wiki} target="_blank" class="hover:scale-110">
+                  <.icon
+                    name="hero-information-circle-solid"
+                    class="bg-sky-600 size-5 cursor-pointer hover:scale-110"
+                  />
+                </.link>
+              </.tooltip>
+            </li>
+          </ul>
+        </div>
+        <div class="flex items-center justify-between w-full">
+          <div>
+            <.tooltip :if={round == 1}>
+              <:text>Scoreboard</:text>
+              <.icon
+                name="hero-chevron-left"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:-translate-x-0.5 transition-all"
+                phx-click={
+                  [to: "#game-over-country-result-#{country.code}"]
+                  |> JS.hide()
+                  |> JS.show(to: "#game-over-scoreboard")
+                  |> JS.show(to: "#winners-text")
+                }
+              />
+            </.tooltip>
+            <.tooltip :if={round > 1}>
+              <:text>Round {round - 1}</:text>
+              <.icon
+                name="hero-chevron-left"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:-translate-x-0.5 transition-all"
+                phx-click={
+                  [to: "#game-over-country-result-#{country.code}"]
+                  |> JS.hide()
+                  |> JS.show(
+                    to: "#game-over-country-result-#{@game_server.results[round - 1].answer.code}"
+                  )
+                }
+              />
+            </.tooltip>
+          </div>
+          <img src={PworldleWeb.GuesserLive.image_path(country)} class="w-64 country-image z-40" />
+          <div>
+            <.tooltip :if={round < @game_server.total_rounds}>
+              <:text>Round {round + 1}</:text>
+              <.icon
+                name="hero-chevron-right"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:translate-x-0.5 transition-all"
+                phx-click={
+                  [to: "#game-over-country-result-#{country.code}"]
+                  |> JS.hide()
+                  |> JS.show(
+                    to: "#game-over-country-result-#{@game_server.results[round + 1].answer.code}"
+                  )
+                }
+              />
+            </.tooltip>
+          </div>
+        </div>
+      </div>
+    </div>
+  </.modal>
+
   <div class="max-w-2xl mx-auto">
-    <img class="w-64 mx-auto mb-8 rounded-lg country-image" src={image_path(@country)} />
+    <.country_image
+      country={@country}
+      game_server={@game_server}
+      loading={@game_server_loading}
+      starting_in={assigns[:starting_in]}
+      game_over={@game_over}
+      start_form={@start_game_server_form}
+    />
     <div class="bg-white rounded-xl shadow-2xl border border-accent/20">
       <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
         <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
@@ -26,6 +241,8 @@
                 options={@country_options}
                 dropdown_extra_class="max-h-64 overflow-scroll shadow-2xl"
                 available_option_class="cursor-pointer hover:bg-gray-400 rounded group"
+                allow_clear={true}
+                disabled={(@game_server && @game_server.current_round == 0) || @game_over}
               >
                 <:option :let={option}>
                   <div class="flex gap-1 items-baseline">
@@ -45,28 +262,37 @@
               id="guess-button"
               type="submit"
               class="w-1/4 h-10 bg-secondary hover:bg-primary text-white !p-0"
-              disabled={@guess.correct? || @reveal}
+              disabled={@guess.correct? || @reveal || !@made_selection || @game_over}
             >
               Guess
             </.button>
           </div>
         </.simple_form>
-        <.table rows={@guesses} id="guess-table" class="w-full">
-          <:col :let={guess} label="" class="font-semibold text-xs sm:text-sm break-words">
-            {guess.guessed_country.name}
-          </:col>
-          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
-            {Number.Delimit.number_to_delimited(guess.distance.km.value, precision: 0)} {guess.distance.km.units}
-          </:col>
-          <:col :let={guess} label="" class="text-center">
-            <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
-          </:col>
-          <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
-            {guess.distance.p.value} {guess.distance.p.units}
-          </:col>
-        </.table>
+        <div class="relative">
+          <div class="max-h-72 overflow-scroll">
+            <.table rows={@guesses} id="guess-table" class="w-full">
+              <:col :let={guess} label="" class="font-semibold text-xs sm:text-sm break-words">
+                {guess.guessed_country.name}
+              </:col>
+              <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
+                {Number.Delimit.number_to_delimited(guess.distance.km.value, precision: 0)} {guess.distance.km.units}
+              </:col>
+              <:col :let={guess} label="" class="text-center">
+                <span class="text-lg sm:text-2xl">{pick_emoji(guess.bearing, guess.correct?)}</span>
+              </:col>
+              <:col :let={guess} label="" class="text-center text-xs sm:text-sm whitespace-nowrap">
+                {guess.distance.p.value} {guess.distance.p.units}
+              </:col>
+            </.table>
+          </div>
+          <div
+            :if={length(@guesses) > 5}
+            class="absolute bottom-0 w-full h-16 bg-gradient-to-t from-white"
+          />
+        </div>
         <div class="flex gap-4">
           <.button
+            :if={!@game_server}
             phx-click="dismiss"
             class={
               "flex-1 !px-0 text-primary transition-colors duration-200
@@ -76,11 +302,28 @@
             New Country
           </.button>
           <.button
+            :if={show_give_up_button(@game_server, @game_over)}
             phx-click="reveal"
             class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
             disabled={@guess.correct? || @reveal}
           >
             I Give Up
+          </.button>
+        </div>
+        <div
+          :if={
+            GameServer.player_is_host?(@game_server, self()) && @game_server.current_round == 0 &&
+              !@game_server_loading
+          }
+          class="flex flex-col items-center gap-2"
+        >
+          <p class="font-mono text-sm">You are the host.</p>
+          <.button
+            class="flex-1 bg-accent hover:bg-danger text-white transition-colors duration-200"
+            disabled={@game_server_loading}
+            phx-click="start-game"
+          >
+            Start the game!
           </.button>
         </div>
       </div>

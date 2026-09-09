@@ -2,15 +2,17 @@ defmodule Pworldle.Guesses do
   @moduledoc false
   import Pworldle.GeoUtils
 
+  alias Pworldle.Country
   alias Pworldle.Guess
 
-  def create_guess(guessed, compared_to) do
+  @spec create_guess(Country.t(), Country.t()) :: Guess.t()
+  def create_guess(guessed, answer_country) do
     %Guess{
       guessed_country: guessed,
-      compared_to: compared_to,
-      distance: distance(guessed, compared_to),
-      bearing: bearing(guessed, compared_to),
-      correct?: guessed == compared_to
+      answer_country: answer_country,
+      distance: distance(guessed, answer_country),
+      bearing: bearing(guessed, answer_country),
+      correct?: guessed == answer_country
     }
   end
 end

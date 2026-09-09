@@ -11,6 +11,7 @@ module.exports = {
     "../lib/pworldle_web.ex",
     "../lib/pworldle_web/**/*.*ex",
     "../deps/live_select/lib/live_select/component.*ex",
+    "../deps/live_toast/lib/**/*.*ex",
   ],
   theme: {
     extend: {

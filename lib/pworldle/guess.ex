@@ -5,14 +5,14 @@ defmodule Pworldle.Guess do
   alias Pworldle.Geo.Structs.Distance
 
   defstruct guessed_country: %Country{},
-            compared_to: %Country{},
+            answer_country: %Country{},
             distance: %Distance{},
             bearing: %Bearing{},
             correct?: false
 
   @type t :: %__MODULE__{
           guessed_country: Country.t(),
-          compared_to: Country.t(),
+          answer_country: Country.t(),
           distance: Distance.t(),
           bearing: Bearing.t(),
           correct?: boolean()
