@@ -59,20 +59,20 @@
         :for={{round, %{winner: player, answer: country}} <- @game_server.results}
         :if={@game_over}
         id={"game-over-country-result-#{country.code}"}
-        class="hidden winner-country-image"
+        class="hidden winner-country-image w-full"
       >
-        <div class="text-xs leading-relaxed absolute left-10 bottom-10 border border-primary/50 rounded-lg p-3 bg-gray-400/70 z-50">
+        <div class="text-xs leading-relaxed absolute left-5 bottom-5 border border-primary/50 rounded-lg p-3 bg-gray-400/70 z-50">
           <span class="absolute right-0 top-0 text-xl/5 p-1">{Emojix.find_by_shortcode(
             "flag_#{country.code}"
           ).unicode}</span>
           <ul>
             <li><span class="underline">Round:</span> {round}</li>
+            <li><span class="underline">Country:</span> {country.name}</li>
+            <li><span class="underline">Region:</span> {country.region}</li>
             <li class="flex items-center gap-1">
               <span class="underline">Winner:</span>
               <.player_avatar player={player} game_server={@game_server} class="scale-90" />
             </li>
-            <li><span class="underline">Country:</span> {country.name}</li>
-            <li><span class="underline">Region:</span> {country.region}</li>
             <li class="flex items-center gap-2">
               <span class="underline">Info:</span>
               <.tooltip>
@@ -106,8 +106,40 @@
             </li>
           </ul>
         </div>
-        <div class="flex items-center">
+        <div class="flex items-center justify-between w-full">
+          <div>
+            <.tooltip :if={round > 1}>
+              <:text>Round {round - 1}</:text>
+              <.icon
+                name="hero-chevron-left"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:-translate-x-0.5 transition-all"
+                phx-click={
+                  [to: "#game-over-country-result-#{country.code}"]
+                  |> JS.hide()
+                  |> JS.show(
+                    to: "#game-over-country-result-#{@game_server.results[round - 1].answer.code}"
+                  )
+                }
+              />
+            </.tooltip>
+          </div>
           <img src={PworldleWeb.GuesserLive.image_path(country)} class="w-64 country-image z-40" />
+          <div>
+            <.tooltip :if={round < @game_server.total_rounds}>
+              <:text>Round {round + 1}</:text>
+              <.icon
+                name="hero-chevron-right"
+                class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:translate-x-0.5 transition-all"
+                phx-click={
+                  [to: "#game-over-country-result-#{country.code}"]
+                  |> JS.hide()
+                  |> JS.show(
+                    to: "#game-over-country-result-#{@game_server.results[round + 1].answer.code}"
+                  )
+                }
+              />
+            </.tooltip>
+          </div>
         </div>
       </div>
     </div>
