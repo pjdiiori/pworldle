@@ -640,6 +640,7 @@ defmodule PworldleWeb.GuesserLive do
 
     players = [arlo, mommy, daddy, josh, tuna, nono, supercalifragalistic]
     total_rounds = 20
+    answer_countries = Enum.take_random(Countries.list_countries(), total_rounds)
 
     %GameServer{
       name: "123ABCD",
@@ -649,7 +650,7 @@ defmodule PworldleWeb.GuesserLive do
       current_round: total_rounds,
       results:
         for round <- 1..20, reduce: %{} do
-          acc -> Map.put(acc, round, %{winner: Enum.random(players), answer: Countries.get_random()})
+          acc -> Map.put(acc, round, %{winner: Enum.random(players), answer: Enum.at(answer_countries, round - 1)})
         end
     }
   end

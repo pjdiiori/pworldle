@@ -274,15 +274,20 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     |> Enum.sort_by(&elem(&1, 0), :desc)
   end
 
+  attr :id, :string, default: nil
   attr :game_server, GameServer
   attr :class, :string, default: ""
   attr :player_mapper, {:fun, 1}, default: &__MODULE__.list_scoreboard/1
   attr :ordinals, :boolean, default: false
   attr :game_over, :boolean, default: false
+  attr :img_click, {:fun, 1}, default: nil
 
   def scoreboard(%{game_server: %GameServer{}} = assigns) do
     ~H"""
-    <div class={"font-mono bg-gray-400/90 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500 #{@class}"}>
+    <div
+      id={@id}
+      class={"font-mono bg-gray-400/90 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500 #{@class}"}
+    >
       <div class="flex justify-between items-center">
         <span class="p-1">Round {@game_server.current_round}</span>
         <span class="text-xs flex flex-col items-center border-l border-gray-500 p-1">
@@ -296,36 +301,23 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
           class="flex items-center p-1 gap-1 h-8 w-full"
         >
           <p :if={@ordinals}>{i}.</p>
-          <span
-            style={avatar_style(player.avatar_color)}
-            class="relative flex gap-1 px-1 rounded-md items-center"
-          >
-            <.icon
-              name={if player.role == :host, do: "hero-user-circle", else: "hero-user"}
-              class="size-5"
-            />
-            <span class="max-w-32 truncate">{player.name}</span>
-            <div :if={player.pid in @game_server.players_forfeit} class="absolute -top-2 -right-3">
-              <.tooltip>
-                <:text>{player.name} gave up this round</:text>
-                <.icon
-                  name="hero-flag-solid"
-                  class="bg-white size-5 -rotate-6 cursor-pointer hover:scale-110"
-                />
-              </.tooltip>
-            </div>
-          </span>
+          <.player_avatar player={player} game_server={@game_server} />
           <div class="flex h-6 items-center w-full">
             <.tooltip :for={{round, country} <- get_player_wins(@game_server, player)}>
               <:text>
                 <div class="text-center">
                   <p class="underline">Round {round}</p>
-                  <p>{country.name}</p>
+                  <p>
+                    {if String.length(country.name) > 32,
+                      do: List.first(country.aliases),
+                      else: country.name}
+                  </p>
                 </div>
               </:text>
               <img
                 class="w-6 country-thumbnail cursor-pointer hover:w-7 hover:h-7 transition-all p-0.5"
                 src={PworldleWeb.GuesserLive.image_path(country)}
+                phx-click={@img_click && @img_click.(country)}
               />
             </.tooltip>
           </div>
@@ -334,8 +326,9 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       <div
         :if={@game_over}
         class="flex gap-1 items-center justify-end w-full p-1 group cursor-pointer"
+        phx-click={show_modal("game-over-modal")}
       >
-        <.link class="text-xs group-hover:underline" phx-click={show_modal("game-over-modal")}>See Results</.link>
+        <.link class="text-xs group-hover:underline">See Results</.link>
         <.icon name="hero-arrow-right" class="size-4 group-hover:translate-x-0.5 transition-all" />
       </div>
     </div>
@@ -343,6 +336,34 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
   end
 
   def scoreboard(assigns), do: ~H""
+
+  attr :player, Player, required: true
+  attr :game_server, GameServer, required: true
+  attr :class, :string, default: ""
+
+  def player_avatar(assigns) do
+    ~H"""
+    <span
+      style={avatar_style(@player.avatar_color)}
+      class={"relative flex gap-1 px-1 rounded-md items-center #{@class}"}
+    >
+      <.icon
+        name={if @player.role == :host, do: "hero-user-circle", else: "hero-user"}
+        class="size-5"
+      />
+      <span class="max-w-32 truncate">{@player.name}</span>
+      <div :if={@player.pid in @game_server.players_forfeit} class="absolute -top-2 -right-3">
+        <.tooltip>
+          <:text>{@player.name} gave up this round</:text>
+          <.icon
+            name="hero-flag-solid"
+            class="bg-white size-5 -rotate-6 cursor-pointer hover:scale-110"
+          />
+        </.tooltip>
+      </div>
+    </span>
+    """
+  end
 
   @spec get_player_wins(GameServer.t(), Player.t()) :: [{integer(), Country.t()}]
   defp get_player_wins(game_server, %Player{pid: player_pid}) do

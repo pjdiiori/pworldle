@@ -20,20 +20,96 @@
     </div>
   </.modal>
 
-  <.modal id="game-over-modal">
+  <.modal :if={@game_server} id="game-over-modal">
     <div class="font-mono flex flex-col items-center gap-10">
       <p class="font-bold underline text-lg">Game Over</p>
-      <span class="flex gap-4 items-center">
-        <.globeule animate />
-        <p class="text-3xl text-center">{winners_text(@winners)}</p>
-        <.globeule animate />
-      </span>
+      <div id="winners-text">
+        <div class="flex gap-4 items-center">
+          <.globeule animate />
+          <p class="text-3xl text-center">{winners_text(@winners)}</p>
+          <.globeule animate />
+        </div>
+      </div>
       <.scoreboard
+        id="game-over-scoreboard"
         game_server={@game_server}
         player_mapper={&list_ranked_scoreboard/1}
         class="min-w-80 scale-125 mt-2"
+        img_click={
+          fn country ->
+            JS.show(to: "#game-over-country-result-#{country.code}")
+            |> JS.show(to: ".winner-country-image.back-arrow")
+            |> JS.hide(to: "#game-over-scoreboard")
+            |> JS.hide(to: "#winners-text")
+          end
+        }
         ordinals
       />
+      <.icon
+        :if={@game_over}
+        name="hero-arrow-left"
+        class="absolute hidden top-6 left-5 size-5 m-1 cursor-pointer opacity-20 hover:opacity-40 winner-country-image back-arrow"
+        phx-click={
+          JS.hide(to: ".winner-country-image")
+          |> JS.show(to: "#game-over-scoreboard")
+          |> JS.show(to: "#winners-text")
+        }
+      />
+      <div
+        :for={{round, %{winner: player, answer: country}} <- @game_server.results}
+        :if={@game_over}
+        id={"game-over-country-result-#{country.code}"}
+        class="hidden winner-country-image"
+      >
+        <div class="text-xs leading-relaxed absolute left-10 bottom-10 border border-primary/50 rounded-lg p-3 bg-gray-400/70 z-50">
+          <span class="absolute right-0 top-0 text-xl/5 p-1">{Emojix.find_by_shortcode(
+            "flag_#{country.code}"
+          ).unicode}</span>
+          <ul>
+            <li><span class="underline">Round:</span> {round}</li>
+            <li class="flex items-center gap-1">
+              <span class="underline">Winner:</span>
+              <.player_avatar player={player} game_server={@game_server} class="scale-90" />
+            </li>
+            <li><span class="underline">Country:</span> {country.name}</li>
+            <li><span class="underline">Region:</span> {country.region}</li>
+            <li class="flex items-center gap-2">
+              <span class="underline">Info:</span>
+              <.tooltip>
+                <:text>
+                  <span class="flex items-start gap-1">Map<.icon
+                    name="hero-arrow-top-right-on-square"
+                    class="size-2.5"
+                  /></span>
+                </:text>
+                <.link href={country.google_maps} target="_blank" class="hover:scale-110">
+                  <.icon
+                    name="hero-map-pin-solid"
+                    class="bg-sky-600 size-5"
+                  />
+                </.link>
+              </.tooltip>
+              <.tooltip>
+                <:text>
+                  <span class="flex items-start gap-1">Wiki<.icon
+                    name="hero-arrow-top-right-on-square"
+                    class="size-2.5"
+                  /></span>
+                </:text>
+                <.link href={country.wiki} target="_blank" class="hover:scale-110">
+                  <.icon
+                    name="hero-information-circle-solid"
+                    class="bg-sky-600 size-5 cursor-pointer hover:scale-110"
+                  />
+                </.link>
+              </.tooltip>
+            </li>
+          </ul>
+        </div>
+        <div class="flex items-center">
+          <img src={PworldleWeb.GuesserLive.image_path(country)} class="w-64 country-image z-40" />
+        </div>
+      </div>
     </div>
   </.modal>
 
