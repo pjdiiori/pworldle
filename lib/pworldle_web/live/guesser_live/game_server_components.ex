@@ -286,7 +286,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
     ~H"""
     <div
       id={@id}
-      class={"font-mono bg-gray-400/90 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500 #{@class}"}
+      class={"font-mono bg-gray-400/95 rounded-lg border-2 border-gray-600 text-gray-700 flex flex-col divide-y divide-gray-500 #{@class}"}
     >
       <div class="flex justify-between items-center">
         <span class="p-1">Round {@game_server.current_round}</span>

@@ -1,12 +1,45 @@
 <.flash_result country={@country} guess={@guess} reveal={@reveal} game_server={@game_server} />
 <div id="confetti-hook" phx-hook="Confetti"></div>
 <div class="mx-auto min-h-screen p-4">
-  <div class="absolute left-0 top-0 h-screen p-6 w-80 flex flex-col gap-4">
-    <div class="flex gap-2 items-end">
+  <div class="absolute left-0 top-0 h-fit p-6 w-80 flex flex-col gap-4">
+    <div class="flex gap-2 items-end z-30">
       <.globeule_trophy game_server={@game_server} phx-click={show_modal("game-server-modal")} />
       <.game_server_name id="modal-game-server-name" game_server={@game_server} size={:sm} />
     </div>
-    <.scoreboard game_server={@game_server} game_over={@game_over} />
+    <div class="hidden md:block max-w-60 lg:max-w-none">
+      <.scoreboard game_server={@game_server} game_over={@game_over} />
+    </div>
+  </div>
+
+  <div
+    :if={@game_server}
+    id="scoreboard-drawer"
+    class="md:hidden fixed left-0 ml-2 top-20 mt-1.5 z-30 transform -translate-x-[103%] transition-transform duration-300"
+    phx-click-away={
+      JS.add_class("-translate-x-[103%]", to: "#scoreboard-drawer")
+      |> JS.remove_class("translate-x-0", to: "#scoreboard-drawer")
+      |> JS.remove_class("hidden", to: "#scoreboard-tab-icon-open")
+      |> JS.add_class("hidden", to: "#scoreboard-tab-icon-close")
+    }
+  >
+    <div class="w-60 relative z-10 ml-4">
+      <.scoreboard game_server={@game_server} game_over={@game_over} />
+    </div>
+    <div
+      id="scoreboard-tab"
+      phx-click={
+        JS.toggle_class(" -translate-x-[103%]", to: "#scoreboard-drawer")
+        |> JS.toggle_class("hidden", to: "#scoreboard-tab-icon-open")
+        |> JS.toggle_class("hidden", to: "#scoreboard-tab-icon-close")
+      }
+      class="absolute flex items-center z-0 top-0 right-2 translate-x-full hover:translate-x-[110%] transition-transform bg-gray-400 text-primary border-y-2 border-r-2 border-gray-600 rounded-r-md cursor-pointer"
+    >
+      <.tooltip position="right" class="py-2 pl-2 pr-1">
+        <:text>Scoreboard</:text>
+        <.icon id="scoreboard-tab-icon-open" name="hero-bars-2" class="size-6 rotate-90" />
+        <.icon id="scoreboard-tab-icon-close" name="hero-chevron-left" class="size-6 hidden" />
+      </.tooltip>
+    </div>
   </div>
 
   <.modal id="game-server-modal">
