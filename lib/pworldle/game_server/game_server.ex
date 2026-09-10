@@ -97,7 +97,7 @@ defmodule Pworldle.GameServer do
     |> GenServer.call({:guess, country, client_round})
   end
 
-  @spec give_up(GameServerName.t()) :: :ok
+  @spec give_up(GameServerName.t()) :: {:ok, :all_players_forfeit} | {:ok, :waiting_for_players}
   def give_up(server_name) do
     server_name
     |> get_server_pid!()
@@ -199,26 +199,41 @@ defmodule Pworldle.GameServer do
     {:reply, {:error, :already_answered}, state}
   end
 
+  # all players forfeit a round
+  def handle_call(:give_up, _from, {%__MODULE__{} = game_server, answers})
+      when length(game_server.players_forfeit) + 1 == map_size(game_server.players) do
+    final_round? = is_final_round(game_server)
+
+    game_server =
+      if final_round? do
+        game_server =
+          game_server
+          |> maybe_update_results(nil, nil)
+          |> maybe_advance_round(answers, nil)
+
+        PubSub.pub(game_server.name, "game_over", game_server)
+        game_server
+      else
+        next_round = game_server.current_round + 1
+
+        game_server =
+          game_server
+          |> Map.update!(
+            :results,
+            &Map.put(&1, game_server.current_round, %{winner: nil, answer: game_server.answer})
+          )
+          |> struct!(players_forfeit: [], answer: answers[next_round], current_round: next_round)
+
+        PubSub.pub(game_server.name, "all_players_forfeit", game_server)
+      end
+
+    {:reply, {:ok, :all_players_forfeit}, {game_server, answers}}
+  end
+
   def handle_call(:give_up, {from, _}, {%__MODULE__{} = game_server, answers}) do
     game_server = Map.update!(game_server, :players_forfeit, &[from | &1])
-
-    if length(game_server.players_forfeit) == map_size(game_server.players) do
-      next_round = game_server.current_round + 1
-
-      game_server =
-        game_server
-        |> Map.update!(
-          :results,
-          &Map.put(&1, game_server.current_round, %{winner: nil, answer: game_server.answer})
-        )
-        |> struct!(players_forfeit: [], answer: answers[next_round], current_round: next_round)
-
-      PubSub.pub(game_server.name, "all_players_forfeit", game_server)
-      {:reply, :ok, {game_server, answers}}
-    else
-      PubSub.pub(game_server.name, "player_forfeit", %{game_server: game_server, player_pid: from})
-      {:reply, :ok, {game_server, answers}}
-    end
+    PubSub.pub(game_server.name, "player_forfeit", %{game_server: game_server, player_pid: from})
+    {:reply, {:ok, :waiting_for_players}, {game_server, answers}}
   end
 
   def handle_call({:reset_game, rounds}, _from, {%__MODULE__{} = game_server, _answers}) do
@@ -276,7 +291,7 @@ defmodule Pworldle.GameServer do
     PubSub.pub(game_server.name, "server_shut_down", %{})
   end
 
-  defp maybe_update_results(game_server, player, %Guess{correct?: true}) do
+  defp maybe_update_results(game_server, player, guess) when is_nil(guess) or guess.correct? do
     game_server
     |> Map.update!(
       :results,

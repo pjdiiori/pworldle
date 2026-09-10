@@ -41,14 +41,18 @@ defmodule PworldleWeb.GuesserLive do
   def handle_event("dismiss", _, socket), do: {:noreply, dismiss(socket)}
 
   def handle_event("reveal", _, %{assigns: %{game_server: %GameServer{} = game_server}} = socket) do
-    :ok = GameServer.give_up(game_server.name)
+    waiting? =
+      case GameServer.give_up(game_server.name) do
+        {:ok, :waiting_for_players} -> true
+        {:ok, :all_players_forfeit} -> false
+      end
 
     {:noreply,
      socket
      |> assign(reveal: true)
      |> LiveToast.put_toast(
        :error,
-       "The answer was #{game_server.answer.name}.\nWaiting for remaining players to get it or forfeit.",
+       "The answer was #{game_server.answer.name}.#{if waiting?, do: "\nWaiting for remaining players to get it or forfeit."}",
        duration: 3000
      )}
   end
@@ -241,7 +245,12 @@ defmodule PworldleWeb.GuesserLive do
 
     :ok = PubSub.unsub(game_server_name)
     :ok = GameServer.shut_down(game_server_name)
-    {:noreply, socket |> assign(:game_server, nil) |> LiveToast.put_toast(:info, "Server shut down", duration: 3000)}
+
+    {:noreply,
+     socket
+     |> assign(:game_server, nil)
+     |> assign(:game_over, false)
+     |> LiveToast.put_toast(:info, "Server shut down", duration: 3000)}
   end
 
   @impl true
