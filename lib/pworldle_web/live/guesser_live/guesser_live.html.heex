@@ -123,7 +123,21 @@
             <li><span class="underline">Region:</span> {country.region}</li>
             <li class="flex items-center gap-1">
               <span class="underline">Winner:</span>
-              <.player_avatar player={player} game_server={@game_server} class="scale-90" />
+              <.player_avatar
+                :if={player}
+                player={player}
+                game_server={@game_server}
+                class="scale-90"
+              />
+              <.tooltip :if={is_nil(player)} class="cursor-pointer">
+                <:text>Everybody forfeit this round</:text>
+                <div class="flex gap-1">
+                  <span class="ml-1">Nobody!</span>
+                  <div class="drop-shadow-md">
+                    <.icon name="hero-flag-solid" class="bg-white size-4 -rotate-6" />
+                  </div>
+                </div>
+              </.tooltip>
             </li>
             <li class="flex items-center gap-2">
               <span class="underline">Info:</span>
@@ -166,10 +180,10 @@
                 name="hero-chevron-left"
                 class="size-8 cursor-pointer opacity-40 hover:opacity-60 hover:-translate-x-0.5 transition-all"
                 phx-click={
-                  [to: "#game-over-country-result-#{country.code}"]
-                  |> JS.hide()
-                  |> JS.show(to: "#game-over-scoreboard")
+                  JS.show(to: "#game-over-scoreboard")
                   |> JS.show(to: "#winners-text")
+                  |> JS.hide(to: "#game-over-country-result-#{country.code}")
+                  |> JS.hide(to: ".back-arrow")
                 }
               />
             </.tooltip>

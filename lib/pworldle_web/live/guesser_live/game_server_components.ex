@@ -297,7 +297,7 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
       </div>
       <ul class="p-1">
         <li
-          :for={{player = %Player{}, i} <- @player_mapper.(@game_server)}
+          :for={{%Player{} = player, i} <- @player_mapper.(@game_server)}
           class="flex items-center p-1 gap-1 h-8 w-full"
         >
           <p :if={@ordinals}>{i}.</p>
@@ -337,9 +337,11 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
 
   def scoreboard(assigns), do: ~H""
 
-  attr :player, Player, required: true
+  attr :player, Player
   attr :game_server, GameServer, required: true
   attr :class, :string, default: ""
+
+  def player_avatar(%{player: nil} = assigns), do: ~H""
 
   def player_avatar(assigns) do
     ~H"""
