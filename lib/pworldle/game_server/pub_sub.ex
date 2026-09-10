@@ -1,6 +1,7 @@
 defmodule Pworldle.GameServer.PubSub do
   @moduledoc false
 
+  alias Pworldle.GameServer
   alias Pworldle.GameServerName
   alias PworldleWeb.Endpoint
 
@@ -16,6 +17,16 @@ defmodule Pworldle.GameServer.PubSub do
   @spec pub(GameServerName.t(), String.t(), term()) :: :ok | {:error, term()}
   def pub(game_server_name, event, msg) do
     game_server_name |> topic() |> Endpoint.broadcast(event, msg)
+  end
+
+  @doc """
+  Broadcast an event with the GameServer struct as the message. Returns the unchanged GameServer struct.
+  Useful in pipechains.
+  """
+  @spec pub_game_server(GameServer.t(), String.t()) :: GameServer.t()
+  def pub_game_server(game_server, event) do
+    game_server.name |> topic() |> Endpoint.broadcast(event, game_server)
+    game_server
   end
 
   @doc """

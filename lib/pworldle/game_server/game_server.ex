@@ -206,25 +206,20 @@ defmodule Pworldle.GameServer do
 
     game_server =
       if final_round? do
-        game_server =
-          game_server
-          |> maybe_update_results(nil, nil)
-          |> maybe_advance_round(answers, nil)
-
-        PubSub.pub(game_server.name, "game_over", game_server)
         game_server
+        |> maybe_update_results(nil, nil)
+        |> maybe_advance_round(answers, nil)
+        |> PubSub.pub_game_server("game_over")
       else
         next_round = game_server.current_round + 1
 
-        game_server =
-          game_server
-          |> Map.update!(
-            :results,
-            &Map.put(&1, game_server.current_round, %{winner: nil, answer: game_server.answer})
-          )
-          |> struct!(players_forfeit: [], answer: answers[next_round], current_round: next_round)
-
-        PubSub.pub(game_server.name, "all_players_forfeit", game_server)
+        game_server
+        |> Map.update!(
+          :results,
+          &Map.put(&1, game_server.current_round, %{winner: nil, answer: game_server.answer})
+        )
+        |> struct!(players_forfeit: [], answer: answers[next_round], current_round: next_round)
+        |> PubSub.pub_game_server("all_players_forfeit")
       end
 
     {:reply, {:ok, :all_players_forfeit}, {game_server, answers}}
@@ -238,9 +233,11 @@ defmodule Pworldle.GameServer do
 
   def handle_call({:reset_game, rounds}, _from, {%__MODULE__{} = game_server, _answers}) do
     answers = generate_game_answers(rounds)
-    game_server = %{game_server | total_rounds: rounds, current_round: 0, results: %{}, players_forfeit: []}
 
-    PubSub.pub(game_server.name, "game_server_reset", game_server)
+    game_server =
+      game_server
+      |> struct!(total_rounds: rounds, current_round: 0, results: %{}, players_forfeit: [])
+      |> PubSub.pub_game_server("game_server_reset")
 
     {:reply, :ok, {game_server, answers}}
   end
@@ -261,7 +258,7 @@ defmodule Pworldle.GameServer do
       countdown(
         3,
         &PubSub.pub(game_server.name, "game_starting_in", %{starting_in: &1}),
-        fn -> PubSub.pub(game_server.name, "game_start", game_server) end
+        fn -> PubSub.pub_game_server(game_server, "game_start") end
       )
 
       {:noreply, {game_server, answers}}
@@ -315,11 +312,11 @@ defmodule Pworldle.GameServer do
   defp maybe_advance_round(game_server, _answers, _guess), do: game_server
 
   defp maybe_broadcast_results(game_server, %Guess{correct?: true}, final_round?) do
-    PubSub.pub(game_server.name, "guess_correct", game_server)
+    PubSub.pub_game_server(game_server, "guess_correct")
 
     if final_round? do
       # after delay?
-      PubSub.pub(game_server.name, "game_over", game_server)
+      PubSub.pub_game_server(game_server, "game_over")
     end
 
     game_server
