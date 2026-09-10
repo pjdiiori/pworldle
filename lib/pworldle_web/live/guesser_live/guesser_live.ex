@@ -250,6 +250,7 @@ defmodule PworldleWeb.GuesserLive do
      socket
      |> assign(:game_server, nil)
      |> assign(:game_over, false)
+     |> dismiss()
      |> LiveToast.put_toast(:info, "Server shut down", duration: 3000)}
   end
 
@@ -357,6 +358,8 @@ defmodule PworldleWeb.GuesserLive do
     {:noreply,
      socket
      |> assign(:game_server, nil)
+     |> assign(:game_over, false)
+     |> dismiss()
      |> LiveToast.put_toast(:error, "The host shut the server down. Game Over!", duration: 3000)}
   end
 
