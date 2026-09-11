@@ -224,7 +224,7 @@
     </div>
   </.modal>
 
-  <div class="max-w-2xl mx-auto">
+  <div class="max-w-2xl mx-auto font-mono">
     <.country_image
       country={@country}
       game_server={@game_server}
@@ -237,7 +237,7 @@
       <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
         <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
       </div>
-      <div class="p-6 flex flex-col gap-4">
+      <div class="px-2 pt-4 sm:px-6 sm:pt-6 flex flex-col gap-4">
         <script :type={Phoenix.LiveView.ColocatedJS}>
           window.addEventListener('phx:focus-element', (event) => {
             requestAnimationFrame(() => {
@@ -246,9 +246,18 @@
             })
           })
         </script>
-        <.simple_form for={@form} phx-submit="submit-guess" phx-change="select-country">
-          <div class="flex gap-4 items-start">
-            <div class="flex flex-col w-3/4">
+
+        <%!-- whole thing --%>
+        <div class="grid grid-cols-10 gap-1 sm:gap-2 sm:grid-cols-12">
+          <%!-- form --%>
+          <.simple_form
+            for={@form}
+            phx-submit="submit-guess"
+            phx-change="select-country"
+            class="col-span-8 grid grid-cols-4 gap-1 sm:gap-2 sm:col-span-10 sm:grid-cols-3"
+          >
+            <%!-- live select --%>
+            <div class="col-span-3 relative sm:col-span-2">
               <.live_select
                 field={@form[:country]}
                 style={:tailwind}
@@ -259,8 +268,8 @@
                 disabled={(@game_server && @game_server.current_round == 0) || @game_over}
               >
                 <:option :let={option}>
-                  <div class="flex gap-1 items-baseline">
-                    <p>{option.value}</p>
+                  <div class="flex gap-1 items-baseline w-full">
+                    <p class="text-sm">{option.value}</p>
                     <p
                       :if={option.value != option.label}
                       class="text-xs italic text-sky-400 group-hover:text-sky-300"
@@ -270,18 +279,58 @@
                   </div>
                 </:option>
               </.live_select>
-              <.error :for={{msg, _} <- @form[:country].errors}>{msg}</.error>
+              <div class="absolute">
+                <.error :for={{msg, _} <- @form[:country].errors}>{msg}</.error>
+              </div>
             </div>
+
+            <%!-- guess button --%>
             <.button
               id="guess-button"
               type="submit"
-              class="w-1/4 h-10 bg-secondary hover:bg-primary text-white !p-0"
+              class="col-span-1 bg-secondary hover:bg-primary text-white !p-0"
               disabled={@guess.correct? || @reveal || !@made_selection || @game_over}
             >
               Guess
             </.button>
-          </div>
-        </.simple_form>
+          </.simple_form>
+
+          <%!-- give up button --%>
+          <.tooltip class="col-span-1 group">
+            <:text>Give up</:text>
+            <.button
+              :if={show_give_up_button(@game_server, @game_over)}
+              phx-click="reveal"
+              class="w-full !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
+              disabled={@guess.correct? || @reveal}
+            >
+              <.icon
+                name="hero-flag-solid"
+                class="size-5 sm:size-6 -rotate-3 group-hover:-rotate-12 transition-all"
+              />
+            </.button>
+          </.tooltip>
+
+          <%!-- new country button --%>
+          <.tooltip class="col-span-1 group">
+            <:text>New Country</:text>
+            <.button
+              :if={!@game_server}
+              phx-click="dismiss"
+              class={
+                "w-full !px-0 text-primary transition-colors duration-200
+                #{if(@guess.correct? || @reveal, do: "animate-color-scroll text-white hover:opacity-70", else: "bg-accent hover:bg-danger")}"
+              }
+            >
+              <.icon
+                name="hero-arrow-path-rounded-square"
+                class="size-5 sm:size-6 group-hover:rotate-90 transition-all"
+              />
+            </.button>
+          </.tooltip>
+        </div>
+        <%!-- end section --%>
+
         <div class="relative">
           <div class="max-h-72 overflow-scroll">
             <.table rows={@guesses} id="guess-table" class="w-full">
@@ -303,26 +352,6 @@
             :if={length(@guesses) > 5}
             class="absolute bottom-0 w-full h-16 bg-gradient-to-t from-white"
           />
-        </div>
-        <div class="flex gap-4">
-          <.button
-            :if={!@game_server}
-            phx-click="dismiss"
-            class={
-              "flex-1 !px-0 text-primary transition-colors duration-200
-              #{if(@guess.correct? || @reveal, do: "animate-color-scroll text-white hover:opacity-70", else: "bg-accent hover:bg-danger")}"
-            }
-          >
-            New Country
-          </.button>
-          <.button
-            :if={show_give_up_button(@game_server, @game_over)}
-            phx-click="reveal"
-            class="flex-1 !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
-            disabled={@guess.correct? || @reveal}
-          >
-            I Give Up
-          </.button>
         </div>
         <div
           :if={
