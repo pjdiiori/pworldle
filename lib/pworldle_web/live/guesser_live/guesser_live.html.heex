@@ -237,7 +237,7 @@
       <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-t-xl">
         <h2 class="text-white text-xl font-bold text-center">What Country is This?</h2>
       </div>
-      <div class="px-2 pt-4 sm:px-6 sm:pt-6 flex flex-col gap-4">
+      <div class="px-2 py-4 sm:px-6 sm:py-6 flex flex-col gap-4">
         <script :type={Phoenix.LiveView.ColocatedJS}>
           window.addEventListener('phx:focus-element', (event) => {
             requestAnimationFrame(() => {
@@ -254,7 +254,7 @@
             for={@form}
             phx-submit="submit-guess"
             phx-change="select-country"
-            class="col-span-8 grid grid-cols-4 gap-1 sm:gap-2 sm:col-span-10 sm:grid-cols-3"
+            class={"grid grid-cols-4 sm:grid-cols-3 gap-1 sm:gap-2 #{if @game_server, do: "col-span-9 sm:col-span-11", else: "col-span-8 sm:col-span-10"}"}
           >
             <%!-- live select --%>
             <div class="col-span-3 relative sm:col-span-2">
@@ -299,10 +299,11 @@
           <.tooltip class="col-span-1 group">
             <:text>Give up</:text>
             <.button
-              :if={show_give_up_button(@game_server, @game_over)}
               phx-click="reveal"
               class="w-full !px-0 bg-warning hover:bg-danger text-white transition-colors duration-200"
-              disabled={@guess.correct? || @reveal}
+              disabled={
+                @guess.correct? || @reveal || !show_give_up_button(@game_server, @game_over)
+              }
             >
               <.icon
                 name="hero-flag-solid"
@@ -312,10 +313,9 @@
           </.tooltip>
 
           <%!-- new country button --%>
-          <.tooltip class="col-span-1 group">
+          <.tooltip :if={!@game_server} class="col-span-1 group">
             <:text>New Country</:text>
             <.button
-              :if={!@game_server}
               phx-click="dismiss"
               class={
                 "w-full !px-0 text-primary transition-colors duration-200
