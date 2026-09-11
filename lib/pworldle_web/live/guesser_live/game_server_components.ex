@@ -344,15 +344,30 @@ defmodule PworldleWeb.GuesserLive.GameServerComponents do
   def player_avatar(%{player: nil} = assigns), do: ~H""
 
   def player_avatar(assigns) do
+    assigns = assign_new(assigns, :host?, &(&1.player.role == :host))
+
     ~H"""
     <span
       style={avatar_style(@player.avatar_color)}
       class={"relative flex gap-1 px-1 rounded-md items-center #{@class}"}
     >
-      <.icon
-        name={if @player.role == :host, do: "hero-user-circle", else: "hero-user"}
-        class="size-5"
-      />
+      <div :if={@host?} class="absolute -top-2 -left-2 cursor-pointer">
+        <.tooltip class="relative">
+          <div class="absolute top-1 left-1 bg-sky-200 size-3 rounded-full" />
+          <:text>host</:text>
+          <.icon name="hero-check-badge-solid" class="size-5 bg-sky-600" />
+        </.tooltip>
+      </div>
+      <div class="relative">
+        <.icon
+          name="hero-user"
+          class="size-5"
+        />
+        <span
+          :if={@player.pid == self()}
+          class="absolute -bottom-1.5 -left-1 font-semibold tracking-tighter leading-tight text-xs bg-gray-700 text-gray-200 px-1 py-0 rounded-sm scale-75"
+        >YOU</span>
+      </div>
       <span class="max-w-32 truncate">{@player.name}</span>
       <div :if={@player.pid in @game_server.players_forfeit} class="absolute -top-2 -right-3">
         <.tooltip>
