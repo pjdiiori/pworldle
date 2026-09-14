@@ -417,7 +417,7 @@ defmodule PworldleWeb.GuesserLive do
   end
 
   def image_path(country) do
-    filename = "#{String.downcase(country.code)}.svg"
+    filename = "#{Countries.hash_country_code(country)}.svg"
 
     static_path(PworldleWeb.Endpoint, ~p"/images/countries/#{filename}")
   end

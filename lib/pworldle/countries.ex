@@ -29,6 +29,10 @@ defmodule Pworldle.Countries do
     normalize(Countries.filter_by(attr, value))
   end
 
+  def hash_country_code(country) do
+    :crypto.hash(:sha, country.code) |> Base.encode16() |> String.downcase()
+  end
+
   @spec normalize(map() | [map()]) :: Pworldle.Country.t()
   defp normalize([%{} | _] = countries) do
     Enum.map(countries, &normalize/1)
@@ -36,7 +40,7 @@ defmodule Pworldle.Countries do
 
   defp normalize(%Countries.Country{} = country) do
     %Pworldle.Country{
-      code: country.alpha2,
+      code: String.downcase(country.alpha2),
       name: country.name,
       aliases: country.unofficial_names,
       latlng: [country.geo[:latitude], country.geo[:longitude]],

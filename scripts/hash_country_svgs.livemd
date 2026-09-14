@@ -1,0 +1,22 @@
+# country code hashing script
+
+## Section
+
+```elixir
+countries_path = "Code/pworldle/priv/static/images/countries/"
+
+hash_function = fn filename ->
+  :crypto.hash(:sha, filename) |> Base.encode16() |> String.downcase()
+end
+
+countries_path
+|> File.ls!()
+|> Stream.reject(&(&1 == ".DS_Store"))
+|> Enum.each(fn <<country_code::binary-size(2), ".svg">> = file ->
+  source = countries_path <> file
+  hashed_filename = hash_function.(country_code) <> ".svg"
+  destination = countries_path <> hashed_filename
+
+  File.rename(source, destination)
+end)
+```
