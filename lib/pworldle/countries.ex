@@ -30,7 +30,7 @@ defmodule Pworldle.Countries do
   end
 
   def hash_country_code(country) do
-    :crypto.hash(:sha, country.code) |> Base.encode16() |> String.downcase()
+    :sha |> :crypto.hash(country.code) |> Base.encode16() |> String.downcase()
   end
 
   @spec normalize(map() | [map()]) :: Pworldle.Country.t()
