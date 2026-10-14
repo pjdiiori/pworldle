@@ -16,8 +16,7 @@ defmodule Pworldle.Application do
       # Start a worker by calling: Pworldle.Worker.start_link(arg)
       # {Pworldle.Worker, arg},
       # Start to serve requests, typically the last entry
-      PworldleWeb.Endpoint,
-      {Registry, keys: :unique, name: Pworldle.GameServerRegistry}
+      PworldleWeb.Endpoint
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

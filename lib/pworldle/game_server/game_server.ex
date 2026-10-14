@@ -48,7 +48,7 @@ defmodule Pworldle.GameServer do
     GenServer.start_link(
       __MODULE__,
       %{server_name: server_name, rounds: rounds, host_pid: host_pid, host_name: host_name},
-      name: {:via, Registry, {Pworldle.GameServerRegistry, server_name}}
+      name: {:global, server_name}
     )
   end
 
@@ -115,15 +115,16 @@ defmodule Pworldle.GameServer do
   def player_is_host?(%__MODULE__{} = game_server, pid), do: game_server.players[pid].role == :host
   def player_is_host?(_game_server, _pid), do: false
 
+  @spec get_server_pid(String.t()) :: {:ok, pid} | {:error, :server_not_found}
   defp get_server_pid(server_name) do
-    case Registry.lookup(Pworldle.GameServerRegistry, server_name) do
-      [{pid, _}] -> {:ok, pid}
-      _ -> {:error, :server_not_found}
+    case GenServer.whereis({:global, server_name}) do
+      nil -> {:error, :server_not_found}
+      pid -> {:ok, pid}
     end
   end
 
   def get_server_pid!(server_name) do
-    [{pid, _}] = Registry.lookup(Pworldle.GameServerRegistry, server_name)
+    {:ok, pid} = get_server_pid(server_name)
     pid
   end
 
@@ -327,9 +328,9 @@ defmodule Pworldle.GameServer do
   defp generate_server_name do
     name = GameServerName.generate()
 
-    case Registry.lookup(Pworldle.GameServerRegistry, name) do
-      [] -> {:ok, name}
-      [{_pid, _}] -> generate_server_name()
+    case get_server_pid(name) do
+      {:error, _} -> {:ok, name}
+      _pid -> generate_server_name()
     end
   end
 
